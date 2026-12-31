@@ -809,6 +809,7 @@ function pesanDisplay(html,kelas){$('display-pesan').innerHTML=html?`<div class=
 async function masukDisplay(){
  const kode=$('kode-tv').value.trim();
  if(!kode){pesanDisplay('Masukkan Token Verifikasi Display akun Anda.','tolak');return;}
+ if(!/^DSP-/i.test(kode)){pesanDisplay('Di TV cukup Token Verifikasi Display akun Anda (format DSP-XXXX-XXXX-XXXX), bukan username atau sandi. Token ada di Panel Admin akun Anda dan dapat dilihat Super Admin.','tolak');return;}
  pesanDisplay('Memeriksa token...','tunggu');
  try{
   if(backendVersi>=5){
@@ -816,7 +817,7 @@ async function masukDisplay(){
    sesi={username:j.akun.username,token:j.token,legacy:false};
    akunAktif=normalAkun(j.akun);data=j.data;tokenDisplaySaya='';
   }else{
-   // Backend lama: hanya sandi akun FISIP yang bisa, sampai Code.gs v5 di-deploy.
+   throw new Error('Backend token belum aktif. Hubungi Super Admin.');
    await api({action:'login',token:kode});
    const j=await apiGet('load');
    sesi={username:'fisip',token:'',legacy:true};passwordLegacyMemori=kode;
