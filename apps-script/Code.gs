@@ -157,7 +157,7 @@ function baca_() {
         jenis: String(r[2] || 'flyer').trim().toLowerCase() === 'gambar' ? 'gambar' : 'flyer',
         tema: String(r[3] || 'emerald').trim() || 'emerald',
         judul: String(r[4] || ''), isi: String(r[5] || ''),
-        gambar: String(r[6] || '').trim(),
+        gambar: urlGambarLangsung_(String(r[6] || '').trim()),
         urutan: Number(r[7]) || (i + 1),
       };
     });
@@ -222,18 +222,31 @@ function gantiIsi_(sh, kolom, baris) {
   }
 }
 
+
+// URL uc?export=view sering gagal dimuat WebView TV (redirect/cookie),
+// jadi gambar Drive selalu diberikan sebagai URL langsung lh3.
+function urlGambarLangsung_(url) {
+  var u = String(url || '').trim();
+  if (!u || u.indexOf('data:') === 0) return u;
+  var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) ||
+          u.match(/[?&]id=([\w-]+)/) ||
+          u.match(/googleusercontent\.com\/d\/([\w-]+)/);
+  return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w1920' : u;
+}
+
 // Gambar upload (data URL) disimpan sebagai file di folder Drive, URL-nya
 // masuk kolom Gambar. Gambar yang sudah berupa URL dibiarkan apa adanya.
 function gambarUntukSheet_(it) {
   const g = String(it.gambar || '').trim();
-  if (!g || g.indexOf('data:') !== 0) return g;
+  if (!g) return g;
+  if (g.indexOf('data:') !== 0) return urlGambarLangsung_(g);
   const m = g.match(/^data:([^;]+);base64,(.*)$/);
   if (!m) return '';
   const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1],
     'flyer-' + String(it.id || Date.now()) + '.' + (m[1].split('/')[1] || 'png'));
   const f = DriveApp.getFolderById(FOLDER_ID).createFile(blob);
   f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return 'https://drive.google.com/uc?export=view&id=' + f.getId();
+  return 'https://lh3.googleusercontent.com/d/' + f.getId() + '=w1920';
 }
 
 function waktuUbah_() {

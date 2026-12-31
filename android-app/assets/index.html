@@ -59,6 +59,9 @@
   .slide::after{content:"";position:absolute;right:-8vw;top:-14vh;width:30vw;height:30vw;border-radius:50%;
     border:3.2vw solid rgba(255,255,255,.09);z-index:1}
   .slide.gambar::after{display:none}
+  .slide .cadangan{position:absolute;inset:0;z-index:4;display:none}
+  .slide.gambar.gagal .cadangan{display:flex}
+  .slide.gambar.gagal img.full{display:none}
   .stage .dots{position:absolute;right:1.4vw;bottom:1.6vh;z-index:5;display:flex;gap:.5vw}
   .stage .dots span{width:.72vw;height:.72vw;min-width:9px;min-height:9px;border-radius:50%;background:rgba(255,255,255,.4)}
   .stage .dots span.on{background:var(--gold-soft)}
@@ -259,7 +262,7 @@
           <div id="wrap-gambar" class="hidden">
             <label>Upload gambar flyer/poster</label>
             <input type="file" id="f-gambar" accept="image/*">
-            <p class="hint">Ukuran terbaik 1920×1080 (16:9). Judul &amp; isi di atas tampil sebagai caption di bawah gambar, boleh dikosongkan.</p>
+            <p class="hint">Ukuran terbaik 1920×1080 (16:9). Judul &amp; isi di atas tampil sebagai teks cadangan bila gambar gagal dimuat di TV, boleh dikosongkan.</p>
           </div>
           <div class="row" style="margin-top:18px">
             <button class="btn primary" id="btn-simpan" type="button">💾 Simpan</button>
@@ -424,6 +427,32 @@ async function kirimDrive(senyap){
   }
 }
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* URL gambar Drive: format uc?export=view sering gagal dimuat WebView TV
+   (redirect/cookie). Pakai URL gambar langsung lh3 + alternatif otomatis. */
+function idDriveGambar(url){
+  const u=String(url||'');
+  let m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/)||u.match(/googleusercontent\.com\/d\/([\w-]+)/);
+  return m?m[1]:'';
+}
+function kandidatGambar(url){
+  const asli=String(url||'').trim(); if(!asli) return [];
+  if(asli.indexOf('data:')===0) return [asli];
+  const id=idDriveGambar(asli);
+  if(!id) return [asli];
+  const daftar=[
+    'https://lh3.googleusercontent.com/d/'+id+'=w1920',
+    'https://drive.google.com/thumbnail?id='+id+'&sz=w1920',
+    'https://drive.usercontent.google.com/download?id='+id+'&export=view',
+    asli
+  ];
+  return daftar.filter((v,i)=>daftar.indexOf(v)===i);
+}
+function gambarGagal(img){
+  const sisa=(img.dataset.cadangan||'').split('|').filter(Boolean);
+  if(sisa.length){ img.dataset.cadangan=sisa.slice(1).join('|'); img.src=sisa[0]; return; }
+  const slide=img.closest('.slide'); if(slide)slide.classList.add('gagal');
+}
 function toast(pesan){
   const t=document.getElementById('toast'); t.textContent=pesan; t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),2600);
@@ -510,8 +539,13 @@ function renderDisplay(){
   const wadah=document.getElementById('slides');
   wadah.innerHTML=list.map((it,i)=>{
     if(it.jenis==='gambar'&&it.gambar){
-      const cap=(it.judul||it.isi)?`<div class="caption">${it.judul?`<h2>${esc(it.judul)}</h2>`:''}${it.isi?`<div class="teks">${esc(it.isi)}</div>`:''}</div>`:'';
-      return `<div class="slide gambar ${i===indeks?'active':''}"><img class="full" src="${it.gambar}" alt="">${cap}</div>`;
+      const kandidat=kandidatGambar(it.gambar);
+      const cadangan=`<div class="cadangan tema-${esc(it.tema||'emerald')}"><div class="isi">
+        <span class="badge">${esc(s.sub||'Informasi')}</span>
+        <h2>${esc(it.judul||'Flyer Informasi')}</h2>
+        <div class="teks">${esc(it.isi||'Gambar flyer belum dapat dimuat. Periksa koneksi internet TV.')}</div>
+        <div class="garis"></div></div></div>`;
+      return `<div class="slide gambar tema-${esc(it.tema||'emerald')} ${i===indeks?'active':''}"><img class="full" src="${esc(kandidat[0]||'')}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">${cadangan}</div>`;
     }
     return `<div class="slide tema-${esc(it.tema||'emerald')} ${i===indeks?'active':''}">
       <div class="isi">
@@ -581,7 +615,7 @@ function renderDaftar(){
   wadah.innerHTML=data.items.length?data.items.map((it,i)=>{
     const tema=TEMA.find(t=>t.id===it.tema)||TEMA[0];
     const thumb=it.jenis==='gambar'&&it.gambar
-      ? `<div class="thumb" style="background-image:url(${it.gambar})"></div>`
+      ? `<div class="thumb" style="background-image:url(${kandidatGambar(it.gambar)[0]||it.gambar})"></div>`
       : `<div class="thumb" style="background:${tema.css}">${esc((it.judul||'Info').slice(0,26))}</div>`;
     return `<div class="slide-row">${thumb}
       <div class="meta"><b>${esc(it.judul||'(tanpa judul)')}</b><span>${labelJenis(it.jenis)}${it.jenis==='flyer'?' • tema '+tema.nama:''}</span></div>
