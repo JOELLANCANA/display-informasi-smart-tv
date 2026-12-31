@@ -322,6 +322,10 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
 @media(max-width:900px){.detail-akun{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.filter-akun,.detail-akun{grid-template-columns:1fr}.akun-kartu{padding:15px}}
 input.kode-tv{font-size:34px;font-weight:900;text-align:center;letter-spacing:.35em;text-transform:uppercase;padding:18px}
+.simpan-token{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#fdf8e8;border:1px solid #e3d3a4;border-radius:16px;padding:13px 16px;margin:2px 0 16px;cursor:pointer;text-transform:none;letter-spacing:0}
+.simpan-token input{width:auto;margin:3px 0 0;transform:scale(1.45);accent-color:#0a7a4b;flex:none}
+.simpan-token b{font-size:16px;color:#064e33;display:block}
+.simpan-token small{display:block;color:#5d6f65;font-size:13.5px;line-height:1.5;margin-top:2px;font-weight:400}
 
 /* ===== RESPONSIF RASIO PERANGKAT: TV / MONITOR / TABLET / SMARTPHONE ===== */
 #display{height:100vh;height:100dvh}
@@ -461,6 +465,8 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <input type="text" id="kode-tv" class="kode-tv" placeholder="mis. K7P9" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
    oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)"
    onkeydown="if(event.key==='Enter')masukDisplay()">
+  <label class="simpan-token" for="simpan-token"><input type="checkbox" id="simpan-token" checked>
+   <span><b>Simpan token di perangkat ini</b><small>Token tersimpan: TV dimatikan lalu dihidupkan dan aplikasi dibuka lagi, display langsung terbuka otomatis tanpa mengetik token ulang. Hilangkan centang bila token tidak boleh disimpan sesudah aplikasi ditutup.</small></span></label>
   <button class="btn" onclick="masukDisplay()">Tampilkan Display</button>
   <p class="hint" id="hint-token">Token 4 karakter di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Token bisa dibuat ulang; token lama langsung tidak berlaku.<br>
   Untuk input data, gunakan tab <b>Login Browser</b> dengan username + password.</p>
@@ -784,15 +790,45 @@ function normalAkun(a){
   warna:a.warna||'#0a7a4b',gelap:warnaGelap(a.warna),badge:'SELAMAT DATANG',
   status:a.status||'Disetujui',aktif:a.aktif!==false,pj:a.pj||'',kontak:a.kontak||''};
 }
+const KUNCI_SESI='displayTV_multi_sesi',KUNCI_SESI_SEMENTARA='displayTV_multi_sesi_sementara';
 function simpanSesi(){
- if(sesi)localStorage.setItem('displayTV_multi_sesi',JSON.stringify({username:sesi.username,token:sesi.token||'',legacy:!!sesi.legacy,akun:akunAktif,data:data}));
- else localStorage.removeItem('displayTV_multi_sesi');
+ // Centang 'Simpan token': sesi+token di localStorage (persisten, TV mati-hidup tetap ada,
+ // display otomatis terbuka). Tanpa centang: sessionStorage saja, hilang saat aplikasi ditutup.
+ if(sesi){
+  const isi=JSON.stringify({username:sesi.username,token:sesi.token||'',legacy:!!sesi.legacy,
+   kodeDisplay:sesi.kodeDisplay||'',simpanToken:sesi.simpanToken!==false,akun:akunAktif,data:data});
+  try{
+   if(sesi.simpanToken===false){sessionStorage.setItem(KUNCI_SESI_SEMENTARA,isi);localStorage.removeItem(KUNCI_SESI);}
+   else{localStorage.setItem(KUNCI_SESI,isi);sessionStorage.removeItem(KUNCI_SESI_SEMENTARA);}
+  }catch(e){}
+ }else{
+  try{localStorage.removeItem(KUNCI_SESI);sessionStorage.removeItem(KUNCI_SESI_SEMENTARA);}catch(e){}
+ }
 }
 function muatSesi(){
- try{const s=JSON.parse(localStorage.getItem('displayTV_multi_sesi')||'null');
-  if(s&&s.username&&s.akun&&s.data){sesi={username:s.username,token:s.token||'',legacy:!!s.legacy};akunAktif=normalAkun(s.akun);data=s.data;terpilih=s.username;return true;}
- }catch(e){}
+ for(const gudang of [localStorage,sessionStorage]){
+  try{const s=JSON.parse(gudang.getItem(gudang===localStorage?KUNCI_SESI:KUNCI_SESI_SEMENTARA)||'null');
+   if(s&&s.username&&s.akun&&s.data){
+    sesi={username:s.username,token:s.token||'',legacy:!!s.legacy,
+     kodeDisplay:s.kodeDisplay||'',simpanToken:s.simpanToken!==false};
+    akunAktif=normalAkun(s.akun);data=s.data;terpilih=s.username;
+    // Token tersimpan tetap ada di kolomnya; display langsung dibuka otomatis.
+    if(sesi.kodeDisplay&&$('kode-tv'))$('kode-tv').value=sesi.kodeDisplay;
+    const centang=$('simpan-token');if(centang)centang.checked=sesi.simpanToken!==false;
+    return true;}
+  }catch(e){}
+ }
  return false;
+}
+function hapusSesiTersimpan(pesan){
+ sesi=null;akunAktif=null;data=null;passwordLegacyMemori='';tokenDisplaySaya='';
+ clearInterval(timer);clearInterval(timerRefresh);
+ simpanSesi(); // sesi null: localStorage + sessionStorage dibersihkan
+ const kolom=$('kode-tv');if(kolom)kolom.value='';
+ const centang=$('simpan-token');if(centang)centang.checked=MODE_APK;
+ layar('displaytv');
+ if(pesan)pesanDisplay(pesan,'tolak');
+ cekBackend();
 }
 let janjiBackend=null;
 function cekBackend(){
@@ -869,7 +905,8 @@ async function masukDisplay(){
   if(!backendVersi)await cekBackend();
   if(backendVersi>=7){
    const j=await api({action:'display_login',kode});
-   sesi={username:j.akun.username,token:j.token,legacy:false};
+   sesi={username:j.akun.username,token:j.token,legacy:false,kodeDisplay:kode,
+    simpanToken:!$('simpan-token')||$('simpan-token').checked};
    akunAktif=normalAkun(j.akun);data=j.data;tokenDisplaySaya='';
   }else{
    throw new Error('Token 4 karakter aktif sesudah backend versi 7 di-deploy. Hubungi Super Admin.');
@@ -879,7 +916,7 @@ async function masukDisplay(){
    akunAktif=normalAkun({username:'fisip',unit:'Fakultas Ilmu Sosial dan Ilmu Pemerintahan',header:j.data.setting.nama,warna:'#0a7a4b',status:'Disetujui',aktif:true});
    data=j.data;data.items.forEach(it=>{if(it.aktif===undefined)it.aktif=true;if(!it.tanggal)it.tanggal=new Date().toISOString().slice(0,10);});
   }
-  $('kode-tv').value='';idx=0;simpanSesi();pesanDisplay('','ok');tampilDisplay();mulaiRefresh();
+  idx=0;simpanSesi();pesanDisplay('','ok');tampilDisplay();mulaiRefresh();
  }catch(e){pesanDisplay(esc(e.message),'tolak');}
  finally{clearInterval(detak);sedangMasukDisplay=false;if(tombol)tombol.disabled=false;}
 }
@@ -1206,7 +1243,13 @@ async function refreshData(){
   }
   if(!$('display').classList.contains('hidden'))renderDisplay();
   gabungInfoUpdate(data&&data.setting?data.setting.versi_apk:'',data&&data.setting?data.setting.url_apk:'');
- }catch(e){/* data terakhir tetap tampil */}
+ }catch(e){
+  // Token dibuat ulang / akun dinonaktifkan/ditolak: simpanan dibersihkan, minta token baru.
+  // Gangguan jaringan biasa: data terakhir tetap tampil.
+  if(/dibuat ulang|dinonaktifkan|ditolak|belum disetujui|Menunggu Persetujuan|Sesi login berakhir|tidak dikenali/i.test(e.message||'')){
+   hapusSesiTersimpan('Token tersimpan sudah tidak berlaku (dibuat ulang atau akun dinonaktifkan). Masukkan <b>token baru</b> akun Anda.');
+  }
+ }
  finally{sedangRefresh=false;}
 }
 function mulaiRefresh(){clearInterval(timerRefresh);timerRefresh=setInterval(refreshData,30000);}
@@ -1214,10 +1257,7 @@ function fullscreenTV(){
  try{if(window.AndroidTV&&AndroidTV.fullscreen){AndroidTV.fullscreen();return;}}catch(e){}
  const el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen();
 }
-function keluar(){
- sesi=null;akunAktif=null;data=null;passwordLegacyMemori='';clearInterval(timer);clearInterval(timerRefresh);
- tokenDisplaySaya='';simpanSesi();layar('displaytv');cekBackend();
-}
+function keluar(){hapusSesiTersimpan('');} /* Ganti Token: simpanan token lama dihapus */
 
 /* SIMPAN DATA UNIT */
 function statusSimpan(pesan){const el=$('status-simpan');if(el)el.textContent=pesan;}
@@ -1606,10 +1646,26 @@ document.addEventListener('keydown',e=>{
 });
 ['e-tema','e-judul','e-isi','e-gaya'].forEach(id=>$(id).addEventListener('input',perbaruiPreview));
 if(MODE_APK){document.body.classList.add('mode-apk');const g=$('btn-ganti');if(g)g.textContent='Ganti Token';const h=$('hint-token');if(h)h.innerHTML='Token Verifikasi 4 karakter di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Untuk input data, daftar akun, dan Super Admin gunakan versi web dari browser.';}
+if($('simpan-token'))$('simpan-token').checked=MODE_APK;
 jam();setInterval(jam,1000);setInterval(()=>cekUpdate(false),30*60*1000);
 const adaSesi=muatSesi();
+async function validasiTokenTersimpan(){
+ // Buka ulang (TV mati-hidup): display tampil dari simpanan, lalu token
+ // tersimpan dicek ke server. Token dibuat ulang/nonaktif -> simpanan
+ // dibersihkan dan minta token baru. Jaringan putus -> display simpanan tetap.
+ if(!sesi||!sesi.kodeDisplay)return;
+ try{
+  const j=await api({action:'display_login',kode:sesi.kodeDisplay});
+  sesi.username=j.akun.username;sesi.token=j.token;akunAktif=normalAkun(j.akun);data=j.data;
+  simpanSesi();if(!$('display').classList.contains('hidden'))renderDisplay();
+ }catch(e){
+  if(/tidak dikenali|dibuat ulang|dinonaktifkan|ditolak|belum disetujui|Menunggu Persetujuan/i.test(e.message||'')){
+   hapusSesiTersimpan('Token tersimpan sudah tidak berlaku (dibuat ulang atau akun dinonaktifkan). Masukkan <b>token baru</b> akun Anda.');
+  }
+ }
+}
 cekBackend().then(async()=>{
- if(adaSesi&&sesi){tampilDisplay();mulaiRefresh();refreshData();}
+ if(adaSesi&&sesi){tampilDisplay();mulaiRefresh();validasiTokenTersimpan();}
  else layar('displaytv');
  const q=new URLSearchParams(location.search);
  if(q.get('layar')==='daftar')layar('daftar');

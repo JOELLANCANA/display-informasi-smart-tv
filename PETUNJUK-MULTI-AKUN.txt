@@ -140,3 +140,18 @@ UPDATE BACKEND v8 - PEMERIKSAAN TOKEN LEBIH CEPAT:
 - Deploy backend: paste Code.gs v8, jalankan setup(), lalu Deploy
   New version Anyone. URL /exec tetap. Token 4 karakter tidak berubah,
   TV tidak perlu memasukkan token lagi.
+
+UPDATE v9 - TOKEN TERSIMPAN DI PERANGKAT (CENTANG SIMPAN):
+- Layar token APK/web ada centang 'Simpan token di perangkat ini'
+  (di APK default tercentang).
+- Tercentang: token + sesi tersimpan persisten. TV dimatikan lalu
+  dihidupkan dan APK dibuka lagi, token masih ada dan display langsung
+  terbuka otomatis tanpa mengetik token ulang.
+- Tidak tercentang: token hanya sesi sementara, hilang sesudah aplikasi
+  ditutup; buka lagi harus memasukkan token.
+- Ganti Token menghapus simpanan token lama. Bila token dibuat ulang atau
+  akun dinonaktifkan, simpanan dibersihkan otomatis dan TV meminta
+  token baru (backend v9 menolak sesi token lama pada display_load).
+- Deploy backend: paste Code.gs v9, jalankan setup(), lalu Deploy
+  New version Anyone. URL /exec tetap. APK otomatis memuat web live
+  terbaru tanpa download ulang.

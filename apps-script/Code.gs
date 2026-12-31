@@ -1,5 +1,5 @@
 // Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 8 (cepat: cache akun, tanpa setup/format ulang tiap request, token dicek langsung).
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 9 (token tersimpan di TV: sesi token lama ditolak sesudah token dibuat ulang/akun nonaktif; cepat v8 tetap).
 // Satu spreadsheet induk, data tiap unit terpisah:
 //   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
 // Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
@@ -55,7 +55,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:8, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true,
+      ok:true, app:'display-informasi-smart-tv', versi:9, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -77,7 +77,15 @@ function doPost(e) {
     if (action === 'load' || action === 'display_load') {
       let username = usernameBersih_(b.username || b.akun || 'fisip') || 'fisip';
       const sesiDisplay = sesiOpsional_(b.token);
-      if (sesiDisplay && sesiDisplay.peran === 'user') { akunWajibAktif_(sesiDisplay.username); username = sesiDisplay.username; }
+      if (sesiDisplay && sesiDisplay.peran === 'user') {
+        const akunSesi = akunWajibAktif_(sesiDisplay.username);
+        // Token tersimpan di TV: bila token sudah dibuat ulang, sesi lama
+        // ditolak agar TV membersihkan simpanan dan meminta token baru.
+        if (sesiDisplay.tokenVersi && sesiDisplay.tokenVersi !== akunSesi.tokenVersi) {
+          throw new Error('Token Verifikasi Display sudah dibuat ulang. Masukkan token baru di TV.');
+        }
+        username = sesiDisplay.username;
+      }
       if (username === 'fisip') return json_({ ok:true, data:denganBroadcast_(bacaLegacy_()), akun:akunPublik_(cariAkun_('fisip') || akunFisipBawaan_()), updated:Date.now() });
       const akunMuat = akunWajibAktif_(username);
       return json_({ ok:true, data:denganBroadcast_(bacaUnit_(username, true, akunMuat)), akun:akunPublik_(akunMuat), updated:Date.now() });
