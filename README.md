@@ -4,12 +4,24 @@ Aplikasi display informasi untuk Smart TV / Android TV / HP Android:
 flyer teks, flyer gambar, informasi teks panel samping, running text,
 jam & tanggal live, dan Panel Admin.
 
-## Database Google Drive
-Isi display disimpan sebagai `display-tv-data.json` di folder Drive
-**FISIP DATABSMART TV** lewat Apps Script (`apps-script/Code.gs`).
-TV menarik data otomatis tiap 30 detik; perubahan admin terkirim otomatis.
+## Database Google Spreadsheet
+Data pengumuman/informasi disimpan di Google Spreadsheet Joel
+(link menyusul; backend memakai spreadsheet itu, tidak membuat yang lain)
+lewat Apps Script (`apps-script/Code.gs`), dengan sheet yang mudah
+diedit manual:
+
+- **Flyer** — ID | Aktif | Jenis | Tema | Judul | Isi | Gambar | Urutan
+- **Informasi** — ID | Aktif | Tema | Judul | Isi | Urutan
+- **Pengaturan** — Kunci | Nilai | Keterangan (nama, sub, logo,
+  running text, durasi, panel)
+
+`SPREADSHEET_ID` dan `ADMIN_TOKEN` dipasang di Script Properties.
+TV menarik data otomatis tiap 30 detik; perubahan dari Panel Admin
+terkirim otomatis ke spreadsheet, dan edit langsung di spreadsheet
+tampil di TV. Gambar flyer hasil upload disimpan sebagai file di folder
+Drive **FISIP DATABSMART TV**, URL-nya masuk kolom Gambar.
 Tanpa endpoint, aplikasi tetap jalan lokal (localStorage).
-Langkah setup lengkap: `PETUNJUK-DRIVE-DAN-APK.txt`.
+Langkah setup lengkap: `PETUNJUK-SPREADSHEET-DAN-APK.txt`.
 
 ## Web (Vercel)
 `index.html` di root — import repo ini ke Vercel, Framework Preset: Other.

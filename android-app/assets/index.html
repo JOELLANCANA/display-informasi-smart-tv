@@ -226,18 +226,18 @@
         </div>
 
         <div class="card" style="margin-top:18px">
-          <h2>☁️ Database Google Drive</h2>
-          <p class="hint" style="margin-top:0">Isi display disimpan sebagai file <b>display-tv-data.json</b> di folder Drive <b>FISIP DATABSMART TV</b> lewat Apps Script. TV menarik data otomatis tiap 30 detik; perubahan admin terkirim otomatis.</p>
+          <h2>📊 Database Google Spreadsheet</h2>
+          <p class="hint" style="margin-top:0">Data pengumuman/informasi disimpan di <b>Google Spreadsheet</b> (sheet <b>Flyer</b>, <b>Informasi</b>, <b>Pengaturan</b>) lewat Apps Script — bisa juga diedit langsung di spreadsheet. TV menarik data otomatis tiap 30 detik; perubahan admin terkirim otomatis.</p>
           <label>URL endpoint Apps Script (/exec)</label>
           <input type="url" id="d-endpoint" placeholder="https://script.google.com/macros/s/…/exec">
           <label>Token admin (bila dipasang di Script Properties)</label>
           <input type="password" id="d-token" placeholder="Kosongkan bila tidak memakai token" autocomplete="off">
           <div class="row" style="margin-top:16px">
             <button class="btn primary" id="btn-drive-simpan" type="button">💾 Simpan Endpoint</button>
-            <button class="btn" id="btn-drive-tarik" type="button">⬇ Tarik dari Drive</button>
-            <button class="btn gold" id="btn-drive-kirim" type="button">⬆ Kirim ke Drive</button>
+            <button class="btn" id="btn-drive-tarik" type="button">⬇ Tarik dari Spreadsheet</button>
+            <button class="btn gold" id="btn-drive-kirim" type="button">⬆ Kirim ke Spreadsheet</button>
           </div>
-          <p class="hint" id="drive-status">Belum terhubung ke Drive — aplikasi jalan lokal di perangkat ini.</p>
+          <p class="hint" id="drive-status">Belum terhubung ke Spreadsheet — aplikasi jalan lokal di perangkat ini.</p>
         </div>
       </div>
 
@@ -314,18 +314,18 @@ async function tarikDrive(senyap){
   try{
     const url=endpointDrive+(endpointDrive.includes('?')?'&':'?')+'action=load&t='+Date.now();
     const r=await fetch(url); const j=await r.json();
-    if(!j.ok) throw new Error(j.error||'Gagal membaca Drive');
+    if(!j.ok) throw new Error(j.error||'Gagal membaca Spreadsheet');
     if(dataValid(j.data)&&JSON.stringify(j.data)!==JSON.stringify(data)){
       menerapkanRemote=true; data=j.data;
       localStorage.setItem(KUNCI,JSON.stringify(data));
       kosongkanForm(); segarkan(); menerapkanRemote=false;
-      statusDrive('Terhubung ke Google Drive ✔ Data terbaru dimuat '+new Date().toLocaleTimeString('id-ID')+'.');
-      if(!senyap)toast('Data dari Drive dimuat ✔');
+      statusDrive('Terhubung ke Google Spreadsheet ✔ Data terbaru dimuat '+new Date().toLocaleTimeString('id-ID')+'.');
+      if(!senyap)toast('Data dari Spreadsheet dimuat ✔');
     }else{
-      statusDrive('Terhubung ke Google Drive ✔ '+(j.data?'Data sudah terbaru.':'File database masih kosong — tekan Kirim ke Drive untuk isi pertama.'));
+      statusDrive('Terhubung ke Google Spreadsheet ✔ '+(j.data?'Data sudah terbaru.':'Spreadsheet masih kosong — tekan Kirim ke Spreadsheet untuk isi pertama.'));
       if(!senyap)toast('Sudah terbaru ✔');
     }
-  }catch(e){ menerapkanRemote=false; statusDrive('Gagal terhubung ke Drive: '+e.message+' — data lokal tetap tampil.'); }
+  }catch(e){ menerapkanRemote=false; statusDrive('Gagal terhubung ke Spreadsheet: '+e.message+' — data lokal tetap tampil.'); }
 }
 async function kirimDrive(senyap){
   if(!endpointDrive){ if(!senyap)statusDrive('Isi URL endpoint Apps Script dulu.'); return; }
@@ -333,10 +333,10 @@ async function kirimDrive(senyap){
     const r=await fetch(endpointDrive,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({action:'save',token:tokenDrive,data:data})});
     const j=await r.json();
-    if(!j.ok) throw new Error(j.error||'Gagal menyimpan ke Drive');
-    statusDrive('Tersimpan di Google Drive ✔ '+new Date().toLocaleTimeString('id-ID')+'. TV lain berubah otomatis.');
-    if(!senyap)toast('Terkirim ke Drive ✔');
-  }catch(e){ statusDrive('Gagal kirim ke Drive: '+e.message+' — perubahan aman di perangkat ini.'); }
+    if(!j.ok) throw new Error(j.error||'Gagal menyimpan ke Spreadsheet');
+    statusDrive('Tersimpan di Google Spreadsheet ✔ '+new Date().toLocaleTimeString('id-ID')+'. TV lain berubah otomatis.');
+    if(!senyap)toast('Terkirim ke Spreadsheet ✔');
+  }catch(e){ statusDrive('Gagal kirim ke Spreadsheet: '+e.message+' — perubahan aman di perangkat ini.'); }
 }
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(pesan){
@@ -565,7 +565,7 @@ window.addEventListener('storage',e=>{ if(e.key===KUNCI){data=muat();segarkan();
 
 document.getElementById('d-endpoint').value=endpointDrive;
 document.getElementById('d-token').value=tokenDrive;
-if(endpointDrive)statusDrive('Endpoint Drive tersimpan. Menarik data terbaru…');
+if(endpointDrive)statusDrive('Endpoint Spreadsheet tersimpan. Menarik data terbaru…');
 document.getElementById('btn-drive-simpan').onclick=()=>{
   endpointDrive=document.getElementById('d-endpoint').value.trim();
   tokenDrive=document.getElementById('d-token').value;

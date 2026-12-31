@@ -1,0 +1,56 @@
+DISPLAY INFORMASI SMART TV — DATABASE GOOGLE SPREADSHEET + APK v1.1
+
+Data pengumuman/informasi disimpan di Google Spreadsheet Joel
+(link spreadsheet menyusul dari Joel — backend memakai spreadsheet itu,
+tidak membuat spreadsheet lain).
+Folder Drive FISIP DATABSMART TV:
+https://drive.google.com/drive/folders/1VLg6Nw8pCqCdcIUy9z3deKa78Fz5SlhK
+(hanya untuk file gambar flyer hasil upload; data teks ada di spreadsheet)
+
+== STRUKTUR SPREADSHEET (dibuat/dilengkapi otomatis oleh setup) ==
+Sheet "Flyer"      : ID | Aktif | Jenis | Tema | Judul | Isi | Gambar | Urutan
+Sheet "Informasi"  : ID | Aktif | Tema | Judul | Isi | Urutan
+Sheet "Pengaturan" : Kunci | Nilai | Keterangan
+                     (nama, sub, logo, running, durasi, panel)
+
+== 1x SETUP APPS SCRIPT (oleh Joel, ±3 menit) ==
+1. Buka https://script.google.com > New project.
+   Beri nama: Display Informasi Smart TV.
+2. Hapus isi editor, paste isi file apps-script/Code.gs.
+3. Project Settings > Script Properties > Add property:
+   - SPREADSHEET_ID = ID dari link spreadsheet Joel
+     (bagian di antara /d/ dan /edit pada URL spreadsheet)
+   - ADMIN_TOKEN = token admin pilihan Joel (jangan kirim lewat chat)
+4. Pilih fungsi setup > Run > Allow/Izinkan.
+   Sheet Flyer, Informasi, Pengaturan muncul di spreadsheet Joel,
+   terisi contoh awal bila masih kosong.
+5. Deploy > New deployment > Web app:
+   Execute as: Me | Who has access: Anyone > Deploy.
+6. Salin URL /exec, lalu di aplikasi: Panel Admin >
+   Database Google Spreadsheet > tempel URL (+ token) >
+   Simpan Endpoint > Kirim ke Spreadsheet.
+7. Di tiap Smart TV: pasang APK, buka Panel Admin sekali, tempel URL
+   endpoint yang sama > Simpan Endpoint. Sesudah itu TV menarik data
+   spreadsheet tiap 30 detik dan berubah otomatis.
+
+Tanpa endpoint, aplikasi tetap jalan lokal (data di perangkat itu saja).
+
+== EDIT DATA LANGSUNG DI SPREADSHEET ==
+- Tambah baris di sheet Flyer/Informasi: isi Judul, Isi, Tema
+  (emerald/navy/marun/ungu/emas/hitam), Urutan tampil.
+  ID boleh dikosongkan/dibuat bebas, mis. f7, i7.
+- Aktif = YA untuk tampil, TIDAK untuk menyembunyikan tanpa menghapus.
+- Jenis flyer: "flyer" (teks) atau "gambar"; kolom Gambar isi URL
+  gambar (mis. link Google Drive) untuk flyer gambar.
+- Running text, nama instansi, durasi slide: ubah kolom Nilai
+  di sheet Pengaturan (panel = YA/TIDAK).
+- Perubahan tampil di TV paling lambat ±30 detik.
+- Catatan: menyimpan dari Panel Admin aplikasi akan menulis ulang
+  isi sheet sesuai data aplikasi saat itu.
+
+== INSTAL APK ==
+- HP Android: buka file APK > izinkan instal dari sumber ini > Install.
+- Smart TV / Android TV: kirim APK lewat flashdisk atau file manager,
+  buka file APK > izinkan sumber tidak dikenal > Install.
+- Remote TV: kiri/kanan ganti slide, atas Panel Admin,
+  bawah kembali ke Display, Back dari admin kembali ke Display.

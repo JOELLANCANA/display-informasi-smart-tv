@@ -1,30 +1,3 @@
-DISPLAY INFORMASI SMART TV — APK + DATABASE GOOGLE DRIVE
-
-Folder database Drive: FISIP DATABSMART TV
-https://drive.google.com/drive/folders/1VLg6Nw8pCqCdcIUy9z3deKa78Fz5SlhK
-File database yang akan dibuat: display-tv-data.json
-
-== 1x SETUP APPS SCRIPT (oleh Joel, ±3 menit) ==
-1. Buka https://script.google.com > New project. Beri nama: Display Informasi Smart TV.
-2. Hapus isi editor, paste isi file apps-script/Code.gs.
-3. (Disarankan) Project Settings > Script Properties > Add:
-   ADMIN_TOKEN = token pilihan Anda (jangan kirim lewat chat).
-4. Pilih fungsi setup > Run > Allow/Izinkan akses Google Drive.
-   File display-tv-data.json akan muncul di folder FISIP DATABSMART TV.
-5. Deploy > New deployment > Web app:
-   Execute as: Me | Who has access: Anyone > Deploy.
-6. Salin URL /exec, lalu di aplikasi: Panel Admin > Database Google Drive >
-   tempel URL (+ token bila dipasang) > Simpan Endpoint > Kirim ke Drive.
-7. Di tiap Smart TV: pasang APK, buka Panel Admin sekali, tempel URL endpoint
-   yang sama > Simpan Endpoint. Sesudah itu TV menarik data Drive tiap 30 detik
-   dan berubah otomatis setiap admin menyimpan perubahan.
-
-Tanpa endpoint, aplikasi tetap jalan lokal (data tersimpan di perangkat itu saja).
-
-== INSTAL APK ==
-- HP Android: buka file APK > izinkan instal dari sumber ini > Install.
-- Smart TV / Android TV: kirim APK lewat flashdisk atau aplikasi file manager,
-  buka file APK > izinkan sumber tidak dikenal untuk file manager > Install.
-  Aplikasi tampil fullscreen landscape dan muncul di daftar aplikasi TV.
-- Remote TV: ◀ ▶ ganti slide, ▲ buka Panel Admin, ▼ kembali ke Display,
-  tombol Back dari admin kembali ke Display.
+PETUNJUK LAMA (database file JSON Drive) sudah digantikan.
+Lihat PETUNJUK-SPREADSHEET-DAN-APK.txt — data pengumuman/informasi
+sekarang disimpan di Google Spreadsheet Joel.
