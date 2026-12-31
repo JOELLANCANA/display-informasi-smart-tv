@@ -1,0 +1,16 @@
+CODE.GS BERSIH - DISPLAY INFORMASI SMART TV (DATABASE SPREADSHEET)
+
+Penting: paste dari file Code.gs di ZIP ini, jangan dari teks chat.
+Versi ini ASCII saja dan sudah lolos cek sintaks.
+
+Langkah:
+1. Unzip file ini, buka Code.gs, salin SEMUA isinya.
+2. Di Apps Script: hapus semua isi editor lama (Ctrl+A, Delete),
+   lalu paste isi Code.gs yang baru. Simpan (Ctrl+S).
+3. Project Settings > Script Properties:
+   - SPREADSHEET_ID = ID spreadsheet (bagian antara /d/ dan /edit)
+   - ADMIN_TOKEN = token pilihan sendiri (jangan kirim lewat chat)
+4. Jalankan fungsi setup > Allow / Izinkan.
+5. Deploy > Manage deployments > Edit > New version,
+   akses Anyone > Deploy. URL /exec tetap sama.
+6. Kabari Asisten Loen sesudah deploy, endpoint dicek ulang.

@@ -1,4 +1,5 @@
-// Database Display Informasi Smart TV — Google Spreadsheet
+// Database Display Informasi Smart TV - Google Spreadsheet
+// Versi bersih ASCII (aman paste ulang dari file ZIP).
 // Data pengumuman/informasi disimpan di spreadsheet Joel (link menyusul).
 // Cara pakai:
 //   1. Project Settings > Script Properties, tambahkan:
@@ -28,12 +29,12 @@ const SETTING_AWAL = [
   ['panel', 'YA', 'Tampilkan panel informasi samping: YA / TIDAK'],
 ];
 const FLYER_AWAL = [
-  ['c1', 'YA', 'flyer', 'emerald', 'Selamat Datang', 'di UIN Ar-Raniry Banda Aceh\nKampus Islam, Rahmatan Lil ‘Alamin', '', 1],
+  ['c1', 'YA', 'flyer', 'emerald', 'Selamat Datang', 'di UIN Ar-Raniry Banda Aceh\nKampus Islam, Rahmatan Lil Alamin', '', 1],
   ['c2', 'YA', 'flyer', 'navy', 'Pendaftaran Admin TTE & SRIKANDI', 'Setiap unit kerja mengusulkan:\n1 Admin TTE dan 1 Admin TU Aplikasi SRIKANDI\npendaftaran-admin-tte-srikandi.vercel.app', '', 2],
   ['c3', 'YA', 'flyer', 'marun', 'Sertifikat Bimtek SRIKANDI', 'Peserta Bimtek dapat generate dan mengunduh\nsertifikat (PDF 2 sisi / JPG) secara online.', '', 3],
 ];
 const INFO_AWAL = [
-  ['c4', 'YA', 'emerald', 'Jam Layanan', 'Senin – Jumat\n08.00 – 16.30 WIB', 1],
+  ['c4', 'YA', 'emerald', 'Jam Layanan', 'Senin - Jumat\n08.00 - 16.30 WIB', 1],
   ['c5', 'YA', 'emerald', 'Pengumuman', 'Surat resmi dan pengumuman terbaru tersedia pada menu Pengumuman website pendaftaran.', 2],
   ['c6', 'YA', 'emerald', 'Tertib Administrasi', 'Gunakan E-mail Kemenag (@kemenag.go.id) untuk layanan persuratan elektronik.', 3],
 ];
@@ -75,7 +76,7 @@ function setup() {
   siapkanSheet_(ss, 'Flyer', HEAD_FLYER, FLYER_AWAL, [10, 8, 10, 12, 42, 60, 42, 9]);
   siapkanSheet_(ss, 'Informasi', HEAD_INFO, INFO_AWAL, [10, 8, 12, 34, 64, 9]);
   siapkanSheet_(ss, 'Pengaturan', HEAD_SETTING, SETTING_AWAL, [16, 70, 52]);
-  return 'Database spreadsheet siap: ' + ss.getName() + ' — sheet Flyer, Informasi, Pengaturan. URL: ' + ss.getUrl();
+  return 'Database spreadsheet siap: ' + ss.getName() + ' - sheet Flyer, Informasi, Pengaturan. URL: ' + ss.getUrl();
 }
 
 function idSpreadsheet_() {
@@ -108,13 +109,14 @@ function siapkanSheet_(ss, nama, header, awal, lebar) {
 
 function sheet_(ss, nama) {
   const sh = ss.getSheetByName(nama);
-  if (!sh) throw new Error('Sheet ' + nama + ' belum ada — jalankan setup() dulu');
+  if (!sh) throw new Error('Sheet ' + nama + ' belum ada - jalankan setup() dulu');
   return sh;
 }
 
 function aktif_(v) {
-  const s = String(v == null ? 'YA' : v).trim().toUpperCase();
-  return s !== 'TIDAK' && s !== 'NO' && s !== 'FALSE' && s !== '0';
+  var nilai = String(v == null ? 'YA' : v).trim().toUpperCase();
+  var mati = ['TIDAK', 'NO', 'FALSE', '0'];
+  return mati.indexOf(nilai) === -1;
 }
 
 function baca_() {
