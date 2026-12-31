@@ -2,10 +2,9 @@ DISPLAY INFORMASI TV MULTI-AKUN - VERSI RESMI 2.0
 
 LANGKAH JOEL (sekali saja, URL /exec tetap sama):
 1. Buka Apps Script database Display TV yang sekarang.
-2. Project Settings > Script Properties, tambahkan:
-   SUPER_ADMIN_PASSWORD = password Super Admin pilihan Joel
-   (SPREADSHEET_ID dan ADMIN_TOKEN yang sudah ada jangan dihapus.
-    Jangan kirim password lewat chat.)
+2. Tidak perlu menambah Script Properties baru: password Super Admin
+   memakai ADMIN_TOKEN lama yang sudah terpasang. SPREADSHEET_ID dan
+   ADMIN_TOKEN yang sudah ada jangan dihapus.
 3. Hapus semua isi editor, paste isi Code.gs dari ZIP ini.
 4. Jalankan fungsi setup() > Allow/Izinkan.
    Hasilnya sheet Akun, Flyer_FISIP, Informasi_FISIP, Pengaturan_FISIP
@@ -33,3 +32,18 @@ CATATAN:
   FISIP dari backend lama; pendaftaran akun baru dan Super Admin
   baru aktif sesudah deploy New version.
 - Password user disimpan sebagai hash + salt, bukan teks asli.
+
+AKSES BROWSER (user input data dari HP/laptop):
+- Buka: https://raw.githack.com/JOELLANCANA/display-informasi-smart-tv/main/index.html
+- User: Daftar Akun -> menunggu persetujuan Super Admin -> Login ->
+  Admin Unit untuk input flyer/informasi (Generate Template/AI/Upload),
+  Arsip Saya per bulan (On/Off, Edit, Hapus, Post Ulang).
+- Super Admin: tab Super Admin -> login -> Setujui/Tolak pendaftar.
+- URL permanen GitHub Pages (sekali aktifkan di repo: Settings > Pages >
+  Deploy from a branch > main > / (root) > Save):
+  https://joellancana.github.io/display-informasi-smart-tv/
+
+TV (login sekali saja):
+- Di TV buka aplikasi, pilih akun unit, isi password admin unit sekali.
+- Akun tersimpan di TV; sesudah itu semua bahan display unit otomatis
+  muncul dan terupdate dari spreadsheet (tanpa login ulang).
