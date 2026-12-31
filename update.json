@@ -1,5 +1,5 @@
 {
-  "catatan": "v2.2: Layar Display TV cukup sandi user atau Token Verifikasi akun, tanpa username. Token tampil di Panel Admin dan Super Admin, bisa dibuat ulang. Backend Code.gs versi 5 perlu deploy New version.",
+  "catatan": "v2.3: Tampilan responsif menyesuaikan rasio TV/monitor/tablet/smartphone portrait & landscape; kontrol dan indikator tidak menumpuk panel; layar TV cukup Token Verifikasi akun; token tiap akun terlihat di Panel Super Admin.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
-  "versi": "2.2"
+  "versi": "2.3"
 }

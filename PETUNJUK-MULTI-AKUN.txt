@@ -73,3 +73,12 @@ UPDATE v2.2 / BACKEND v5 - LOGIN TV DENGAN SANDI ATAU TOKEN:
 - Token salah, akun Menunggu/Ditolak/Nonaktif ditolak masuk display.
 - Deploy backend: paste Code.gs v5, jalankan setup(), lalu Deploy
   New version Anyone. URL /exec tetap.
+
+UPDATE v2.3 - RESPONSIF RASIO + TOKEN TV:
+- Tampilan menyesuaikan rasio TV 16:9, monitor 4:3, tablet, smartphone
+  portrait dan landscape; kontrol Fullscreen/Admin Unit/Ganti Akun berada
+  di bilah aman dan indikator titik di dalam flyer, tidak menumpuk panel.
+- Di TV cukup masukkan Token Verifikasi Display yang di-generate di akun
+  masing-masing (tanpa username, tanpa sandi).
+- Token tiap akun dapat dilihat, disalin, dan dibuat ulang oleh Super Admin
+  di Panel Super Admin, selain di Panel Admin akun itu sendiri.
