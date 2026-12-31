@@ -1,4 +1,4 @@
-DISPLAY INFORMASI SMART TV — DATABASE GOOGLE SPREADSHEET + APK v1.3
+DISPLAY INFORMASI SMART TV — DATABASE GOOGLE SPREADSHEET + APK v1.4
 
 Data pengumuman/informasi disimpan di Google Spreadsheet Joel
 (link spreadsheet menyusul dari Joel — backend memakai spreadsheet itu,
