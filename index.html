@@ -292,11 +292,11 @@
         <div class="card" style="margin-top:18px">
           <h2>📊 Database Google Spreadsheet</h2>
           <p class="hint" style="margin-top:0">Data pengumuman/informasi disimpan di <b>Google Spreadsheet</b> (sheet <b>Flyer</b>, <b>Informasi</b>, <b>Pengaturan</b>) lewat Apps Script — bisa juga diedit langsung di spreadsheet. TV menarik data otomatis tiap 30 detik; perubahan admin terkirim otomatis.</p>
-          <label>URL endpoint Apps Script (/exec)</label>
-          <input type="url" id="d-endpoint" placeholder="https://script.google.com/macros/s/…/exec">
+          <label>🔒 URL endpoint Apps Script (/exec) — terkunci</label>
+          <input type="url" id="d-endpoint" readonly disabled aria-readonly="true" title="Endpoint terkunci, tidak bisa diubah atau dihapus">
+          <p class="hint">🔒 Endpoint ini <b>terkunci di dalam aplikasi</b> — tidak bisa diedit, diganti, atau dihapus dari Panel Admin, reset, maupun import data.</p>
           <p class="hint">🔐 Anda sudah login sebagai admin — password login dipakai otomatis saat menyimpan ke Spreadsheet, tidak perlu menempel token terpisah.</p>
           <div class="row" style="margin-top:16px">
-            <button class="btn primary" id="btn-drive-simpan" type="button">💾 Simpan Endpoint</button>
             <button class="btn" id="btn-drive-tarik" type="button">⬇ Tarik dari Spreadsheet</button>
             <button class="btn gold" id="btn-drive-kirim" type="button">⬆ Kirim ke Spreadsheet</button>
           </div>
@@ -364,17 +364,29 @@ const CONTOH={
 
 let data=muat();
 const ENDPOINT_BAWAAN='https://script.google.com/macros/s/AKfycbyUjUyGDzalQTkr6hQwDOXcxFTMFpzsq2KkM195JdNLmM5omzZ5swU6kHCT7Dgs4jIy3A/exec';
-let endpointDrive=localStorage.getItem('displayTV_endpoint')||ENDPOINT_BAWAAN;
+const endpointDrive=ENDPOINT_BAWAAN; // TERKUNCI: tidak bisa diubah/dihapus dari Panel Admin
+localStorage.removeItem('displayTV_endpoint'); // buang endpoint lama yang mungkin berbeda
 let tokenDrive=''; // diisi dari password login admin, hanya selama sesi ini
 let sudahLogin=false, perubahanTertahan=false;
 localStorage.removeItem('displayTV_token');
 let menerapkanRemote=false, timerKirim=null;
 let indeks=0, timer=null, editId=null, temaPilih='emerald', gambarBaru='';
 
+function bersihkanEndpoint(d){
+  // Endpoint tidak pernah berasal dari data: hapus field endpoint apa pun
+  // dari data lokal lama, hasil import, maupun data remote.
+  if(d&&typeof d==='object'){
+    delete d.endpoint; delete d.endpointDrive; delete d.url_endpoint;
+    if(d.setting&&typeof d.setting==='object'){
+      delete d.setting.endpoint; delete d.setting.endpointDrive; delete d.setting.url_endpoint;
+    }
+  }
+  return d;
+}
 function muat(){
   try{
     const raw=localStorage.getItem(KUNCI);
-    if(raw){const d=JSON.parse(raw); if(d&&d.setting&&Array.isArray(d.items)) return d;}
+    if(raw){const d=JSON.parse(raw); if(d&&d.setting&&Array.isArray(d.items)) return bersihkanEndpoint(d);}
   }catch(e){}
   return JSON.parse(JSON.stringify(CONTOH));
 }
@@ -394,7 +406,7 @@ async function tarikDrive(senyap){
     const r=await fetch(url); const j=await r.json();
     if(!j.ok) throw new Error(j.error||'Gagal membaca Spreadsheet');
     if(dataValid(j.data)&&JSON.stringify(j.data)!==JSON.stringify(data)){
-      menerapkanRemote=true; data=j.data;
+      menerapkanRemote=true; data=bersihkanEndpoint(j.data);
       localStorage.setItem(KUNCI,JSON.stringify(data));
       kosongkanForm(); segarkan(); menerapkanRemote=false;
       statusDrive('Terhubung ke Google Spreadsheet ✔ Data terbaru dimuat '+new Date().toLocaleTimeString('id-ID')+'.');
@@ -716,7 +728,7 @@ document.getElementById('btn-reset').onclick=()=>{
   }
 };
 document.getElementById('btn-export').onclick=()=>{
-  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify(bersihkanEndpoint(JSON.parse(JSON.stringify(data))),null,2)],{type:'application/json'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='display-tv-data.json'; a.click(); URL.revokeObjectURL(a.href);
 };
@@ -725,7 +737,7 @@ document.getElementById('f-import').onchange=e=>{
   file.text().then(teks=>{
     const d=JSON.parse(teks);
     if(!d.setting||!Array.isArray(d.items)) throw new Error('format');
-    data=d; simpan(); segarkan(); toast('Data ter-import ✔');
+    data=bersihkanEndpoint(d); simpan(); segarkan(); toast('Data ter-import ✔ (endpoint tetap terkunci)');
   }).catch(()=>alert('File data tidak valid.'));
 };
 
@@ -810,22 +822,15 @@ document.addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='f') document.getElementById('btn-full').click();
   if(e.key.toLowerCase()==='a') document.getElementById('btn-admin').click();
 });
-window.addEventListener('storage',e=>{ if(e.key===KUNCI){data=muat();segarkan();} });
+window.addEventListener('storage',e=>{
+  if(e.key==='displayTV_endpoint') localStorage.removeItem('displayTV_endpoint');
+  if(e.key===KUNCI){data=muat();segarkan();}
+});
 
 document.getElementById('d-endpoint').value=endpointDrive;
-if(endpointDrive)statusDrive('Endpoint Spreadsheet tersimpan. Menarik data terbaru…');
-document.getElementById('btn-drive-simpan').onclick=()=>{
-  endpointDrive=document.getElementById('d-endpoint').value.trim();
-  localStorage.setItem('displayTV_endpoint',endpointDrive);
-  statusDrive(endpointDrive?'Endpoint tersimpan ✔':'Endpoint dihapus — mode lokal.');
-  toast('Endpoint tersimpan ✔'); tarikDrive(false);
-};
+statusDrive('Endpoint Spreadsheet terkunci ✔ Menarik data terbaru…');
 document.getElementById('btn-drive-tarik').onclick=()=>tarikDrive(false);
-document.getElementById('btn-drive-kirim').onclick=()=>{
-  endpointDrive=document.getElementById('d-endpoint').value.trim();
-  localStorage.setItem('displayTV_endpoint',endpointDrive);
-  kirimDrive(false);
-};
+document.getElementById('btn-drive-kirim').onclick=()=>kirimDrive(false);
 renderTema(); aturJenis(); segarkan();
 if(endpointDrive)tarikDrive(true);
 cekUpdate();

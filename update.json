@@ -1,5 +1,5 @@
 {
-  "catatan": "Ikon aplikasi diganti logo resmi UIN Ar-Raniry (semua ukuran + banner TV). Aplikasi memeriksa versi terbaru dan menampilkan pemberitahuan Versi baru tersedia.",
+  "catatan": "URL endpoint Apps Script (/exec) dikunci di dalam aplikasi: tidak bisa diedit, diganti, atau dihapus dari Panel Admin, reset, maupun import data. Ikon logo UIN Ar-Raniry.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
-  "versi": "1.7"
+  "versi": "1.8"
 }
