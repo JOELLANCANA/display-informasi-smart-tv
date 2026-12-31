@@ -90,3 +90,11 @@ UPDATE v2.4 - APK HANYA TOKEN:
   Admin Unit di APK. Tombol Ganti Token tetap ada (remote atas juga).
 - Versi web browser tetap lengkap: Display TV token, Login Browser,
   Daftar Akun, Super Admin.
+
+UPDATE v2.5 - APK UPDATE OTOMATIS TANPA DOWNLOAD:
+- Install APK v2.5 sekali saja. Sesudah itu APK memuat versi web live
+  GitHub Pages mode token-saja (?apk=1), jadi perubahan tampilan/fitur
+  berikutnya otomatis tampil di APK terinstal tanpa download/install ulang.
+- Bila internet putus, APK memakai salinan lokal di dalam APK (fallback offline).
+- Batas Android: perubahan shell APK itu sendiri (ikon/izin/native) tetap
+  butuh install APK baru sekali; update aplikasi/display berikutnya otomatis.

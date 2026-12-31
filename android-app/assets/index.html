@@ -705,7 +705,7 @@ input.kode-tv{font-size:clamp(17px,4.6vw,22px)}
 const ENDPOINT_BAWAAN='https://script.google.com/macros/s/AKfycbyUjUyGDzalQTkr6hQwDOXcxFTMFpzsq2KkM195JdNLmM5omzZ5swU6kHCT7Dgs4jIy3A/exec';
 const URL_UPDATE_JSON='https://raw.githubusercontent.com/JOELLANCAMA/display-informasi-smart-tv/main/update.json';
 const $=id=>document.getElementById(id);
-const MODE_APK=!!window.AndroidTV; /* APK: hanya Token + display. Web browser: lengkap. */
+const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;

@@ -13,11 +13,20 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceResponse;
 
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private volatile boolean modeAdmin = false;
+    private volatile boolean sudahFallback = false;
+    // Shell APK: memuat versi web live mode token-saja, sehingga update
+    // tampilan/fitur berikutnya otomatis tampil tanpa download/install ulang.
+    private static final String URL_LIVE =
+        "https://joellancana.github.io/display-informasi-smart-tv/?apk=1";
+    private static final String URL_LOKAL = "file:///android_asset/index.html";
 
     // Dipanggil halaman web: true saat layar login/panel admin tampil,
     // supaya tombol arah remote tidak mengganggu pengisian formulir.
@@ -64,7 +73,26 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         web.addJavascriptInterface(new JembatanTV(), "AndroidTV");
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            private void fallbackOffline(WebView view) {
+                if (!sudahFallback) {
+                    sudahFallback = true;
+                    view.loadUrl(URL_LOKAL);
+                }
+            }
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request,
+                                        WebResourceError error) {
+                if (request.isForMainFrame()) fallbackOffline(view);
+            }
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                            WebResourceResponse response) {
+                if (request.isForMainFrame() && response.getStatusCode() >= 400) {
+                    fallbackOffline(view);
+                }
+            }
+        });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
@@ -82,7 +110,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        web.loadUrl(URL_LIVE + "&t=" + System.currentTimeMillis()); // anti-cache: selalu versi live terbaru
         web.requestFocus();
     }
 

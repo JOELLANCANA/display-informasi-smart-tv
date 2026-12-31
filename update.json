@@ -1,5 +1,5 @@
 {
-  "catatan": "v2.4: APK hanya layar isi Token Verifikasi Display lalu display unit itu (tanpa Login Browser/Daftar Akun/Super Admin/Admin Unit; Ganti Token tetap ada). Versi web browser tetap lengkap. Token langsung membaca flyer/informasi/running text unit + broadcast, update otomatis.",
+  "catatan": "v2.5: APK shell memuat versi web live mode token-saja (?apk=1) sehingga update tampilan/fitur berikutnya otomatis tampil tanpa download/install ulang; fallback offline aset lokal bila internet putus. Install v2.5 sekali saja.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
-  "versi": "2.4"
+  "versi": "2.5"
 }
