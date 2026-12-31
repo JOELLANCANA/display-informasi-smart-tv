@@ -27,6 +27,8 @@ const SETTING_AWAL = [
   ['running', 'Selamat datang. Jaga kebersihan dan ketertiban lingkungan kampus.', 'Running text di bagian bawah layar'],
   ['durasi', 8, 'Durasi tiap slide flyer (detik)'],
   ['panel', 'YA', 'Tampilkan panel informasi samping: YA / TIDAK'],
+  ['versi_apk', '', 'Versi APK terbaru yang diterbitkan, contoh 1.5'],
+  ['url_apk', '', 'URL unduh APK terbaru (file di folder Drive FISIP DATABSMART TV)'],
 ];
 const FLYER_AWAL = [
   ['c1', 'YA', 'flyer', 'emerald', 'Selamat Datang', 'di UIN Ar-Raniry Banda Aceh\nKampus Islam, Rahmatan Lil Alamin', '', 1],
@@ -80,6 +82,7 @@ function setup() {
   siapkanSheet_(ss, 'Flyer', HEAD_FLYER, FLYER_AWAL, [10, 8, 10, 12, 42, 60, 42, 9]);
   siapkanSheet_(ss, 'Informasi', HEAD_INFO, INFO_AWAL, [10, 8, 12, 34, 64, 9]);
   siapkanSheet_(ss, 'Pengaturan', HEAD_SETTING, SETTING_AWAL, [16, 70, 52]);
+  pastikanSetting_(ss);
   return 'Database spreadsheet siap: ' + ss.getName() + ' - sheet Flyer, Informasi, Pengaturan. URL: ' + ss.getUrl();
 }
 
@@ -113,6 +116,17 @@ function siapkanSheet_(ss, nama, header, awal, lebar) {
   return sh;
 }
 
+// Tambahkan baris Pengaturan yang belum ada (mis. versi_apk/url_apk pada
+// spreadsheet lama) tanpa mengubah nilai yang sudah diisi.
+function pastikanSetting_(ss) {
+  const sh = sheet_(ss, 'Pengaturan');
+  const ada = {};
+  sh.getDataRange().getValues().slice(1).forEach(function (r) {
+    const k = String(r[0] || '').trim(); if (k) ada[k] = true;
+  });
+  SETTING_AWAL.forEach(function (r) { if (!ada[r[0]]) sh.appendRow(r); });
+}
+
 function sheet_(ss, nama) {
   const sh = ss.getSheetByName(nama);
   if (!sh) throw new Error('Sheet ' + nama + ' belum ada - jalankan setup() dulu');
@@ -127,7 +141,7 @@ function aktif_(v) {
 
 function baca_() {
   const ss = spreadsheet_();
-  const setting = { nama: '', sub: '', logo: 'TV', running: '', durasi: 8, panel: true };
+  const setting = { nama: '', sub: '', logo: 'TV', running: '', durasi: 8, panel: true, versi_apk: '', url_apk: '' };
   sheet_(ss, 'Pengaturan').getDataRange().getValues().slice(1).forEach(function (r) {
     const k = String(r[0] || '').trim();
     if (!k) return;
@@ -184,10 +198,14 @@ function tulis_(data) {
   gantiIsi_(sheet_(ss, 'Informasi'), HEAD_INFO.length, info);
 
   const s = data.setting;
+  const lama = baca_().setting;
+  if (!s.versi_apk) s.versi_apk = lama.versi_apk;
+  if (!s.url_apk) s.url_apk = lama.url_apk;
   const nilai = {
     nama: s.nama || '', sub: s.sub || '', logo: s.logo || 'TV',
     running: s.running || '', durasi: Number(s.durasi) || 8,
     panel: s.panel === false ? 'TIDAK' : 'YA',
+    versi_apk: s.versi_apk || '', url_apk: s.url_apk || '',
   };
   const ket = {};
   SETTING_AWAL.forEach(function (r) { ket[r[0]] = r[2]; });

@@ -37,3 +37,12 @@ tombol arah remote bebas untuk navigasi formulir, Back kembali ke display). Buil
 ```bash
 cd android-app && ./build.sh   # perlu JDK 17 + Android SDK platform 34/build-tools 34
 ```
+
+## Cek update otomatis APK
+Aplikasi Android memeriksa versi terbaru saat mulai dan berkala dari sheet
+**Pengaturan** (`versi_apk` / `url_apk`) dan cadangan `update.json` di repo
+ini. Bila ada versi lebih baru, tampil pemberitahuan **Versi baru tersedia**
+dengan tombol **Unduh & Install**; Android tetap meminta konfirmasi Install
+sekali (update senyap hanya lewat Play Store/MDM). APK terbaru ada di folder
+Drive **FISIP DATABSMART TV**. Cara merilis versi berikutnya:
+`PETUNJUK-UPDATE-APK.txt`.

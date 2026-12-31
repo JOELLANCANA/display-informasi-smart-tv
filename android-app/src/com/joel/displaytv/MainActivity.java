@@ -24,6 +24,26 @@ public class MainActivity extends Activity {
     public class JembatanTV {
         @JavascriptInterface
         public void setModeAdmin(boolean admin) { modeAdmin = admin; }
+
+        // Versi APK yang benar-benar terpasang, untuk cek update di web.
+        @JavascriptInterface
+        public String getVersi() {
+            try {
+                return getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) { return ""; }
+        }
+
+        // Buka URL unduh APK di browser/pengunduh Android. Android tetap
+        // meminta konfirmasi Install sekali (tidak bisa senyap).
+        @JavascriptInterface
+        public void bukaUrl(String url) {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            } catch (Exception e) { /* tidak ada browser: abaikan */ }
+        }
     }
     private static final int REQ_FILE = 1001;
 

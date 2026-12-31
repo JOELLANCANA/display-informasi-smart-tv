@@ -143,6 +143,20 @@
   .login-error{display:none;background:#fdecec;color:#a11d1d;border:1px solid #f3c2c2;
     border-radius:12px;padding:11px 13px;margin-top:14px;font-size:14px;line-height:1.45;text-align:left}
   .login-error.show{display:block}
+  /* ============ PEMBERITAHUAN UPDATE APK ============ */
+  .update-banner{position:fixed;left:50%;bottom:calc(7.2vh + 18px);transform:translateX(-50%);z-index:80;
+    width:min(920px,94vw);background:#fff;color:var(--ink);border:3px solid var(--gold);border-radius:22px;
+    box-shadow:0 28px 80px rgba(0,0,0,.5);padding:20px 24px;display:flex;gap:18px;align-items:center}
+  .update-banner .ikon{font-size:44px;line-height:1;flex:0 0 auto}
+  .update-banner .teks-update{flex:1;min-width:0}
+  .update-banner b{display:block;font-size:clamp(19px,2vw,30px);color:var(--emerald-dark);line-height:1.2}
+  .update-banner p{font-size:clamp(14px,1.25vw,19px);color:var(--muted);line-height:1.45;margin-top:5px}
+  .update-banner .aksi{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
+  .update-banner button{border:0;border-radius:14px;padding:14px 20px;font-weight:850;cursor:pointer;font-size:clamp(15px,1.3vw,20px)}
+  .update-banner button:focus{outline:4px solid rgba(201,162,39,.55);outline-offset:2px}
+  .update-banner .unduh{background:var(--emerald);color:#fff}
+  .update-banner .nanti{background:#e7efea;color:var(--emerald-dark)}
+  @media(max-width:760px){.update-banner{flex-wrap:wrap}.update-banner .aksi{width:100%;justify-content:stretch}.update-banner .aksi button{flex:1}}
 </style>
 </head>
 <body>
@@ -182,6 +196,18 @@
     <div class="track"><div class="gerak" id="running">Selamat datang</div></div>
   </footer>
 </section>
+
+<div class="update-banner hidden" id="update-banner" role="alert">
+  <div class="ikon">⬆️</div>
+  <div class="teks-update">
+    <b id="update-judul">Versi baru tersedia</b>
+    <p id="update-isi">Ada versi aplikasi yang lebih baru. Tekan Unduh &amp; Install, lalu konfirmasi Install sekali di Android.</p>
+  </div>
+  <div class="aksi">
+    <button class="unduh" id="btn-update-unduh" type="button">⬇ Unduh &amp; Install</button>
+    <button class="nanti" id="btn-update-nanti" type="button">Nanti</button>
+  </div>
+</div>
 
 <!-- ================= LOGIN ADMIN ================= -->
 <section id="login" class="hidden">
@@ -273,6 +299,16 @@
           </div>
           <p class="hint" id="drive-status">Belum terhubung ke Spreadsheet — aplikasi jalan lokal di perangkat ini.</p>
         </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>⬆ Update Aplikasi</h2>
+          <p class="hint" style="margin-top:0" id="update-status">Memeriksa versi aplikasi…</p>
+          <div class="row" style="margin-top:14px">
+            <button class="btn primary" id="btn-cek-update" type="button">🔍 Cek Update Sekarang</button>
+            <button class="btn gold hidden" id="btn-update-admin" type="button">⬇ Unduh &amp; Install Versi Baru</button>
+          </div>
+          <p class="hint">Aplikasi memeriksa versi terbaru otomatis saat mulai dan berkala dari sheet <b>Pengaturan</b> (<b>versi_apk</b> / <b>url_apk</b>) dan file <b>update.json</b> di GitHub. Android tetap meminta konfirmasi <b>Install</b> sekali — update senyap hanya bisa lewat Play Store/MDM.</p>
+        </div>
       </div>
 
       <div class="card">
@@ -309,7 +345,9 @@ const CONTOH={
     logo:'UIN',
     running:'Selamat datang di UIN Ar-Raniry Banda Aceh  •  Setiap unit kerja dimohon mengusulkan 1 Admin TTE dan 1 Admin TU Aplikasi SRIKANDI melalui https://pendaftaran-admin-tte-srikandi.vercel.app  •  Jaga kebersihan dan ketertiban lingkungan kampus.',
     durasi:8,
-    panel:true
+    panel:true,
+    versi_apk:'',
+    url_apk:''
   },
   items:[
     {id:'c1',jenis:'flyer',tema:'emerald',judul:'Selamat Datang',isi:'di UIN Ar-Raniry Banda Aceh\nKampus Islam, Rahmatan Lil ‘Alamin',gambar:''},
@@ -362,6 +400,7 @@ async function tarikDrive(senyap){
       statusDrive('Terhubung ke Google Spreadsheet ✔ '+(j.data?'Data sudah terbaru.':'Spreadsheet masih kosong — tekan Kirim ke Spreadsheet untuk isi pertama.'));
       if(!senyap)toast('Sudah terbaru ✔');
     }
+    gabungInfoUpdate(data.setting.versi_apk,data.setting.url_apk);
   }catch(e){ menerapkanRemote=false; statusDrive('Gagal terhubung ke Spreadsheet: '+e.message+' — data lokal tetap tampil.'); }
 }
 async function kirimDrive(senyap){
@@ -389,6 +428,74 @@ function toast(pesan){
   const t=document.getElementById('toast'); t.textContent=pesan; t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),2600);
 }
+
+/* ---------- CEK UPDATE APK ---------- */
+const URL_UPDATE_JSON='https://raw.githubusercontent.com/JOELLANCANA/display-informasi-smart-tv/main/update.json';
+let infoUpdate={versi:'',url:''};
+function versiTerpasang(){
+  try{ if(window.AndroidTV&&AndroidTV.getVersi) return String(AndroidTV.getVersi()||''); }catch(e){}
+  return '';
+}
+function bandingVersi(a,b){
+  const pa=String(a||'').replace(/^v/i,'').split('.').map(x=>parseInt(x,10)||0);
+  const pb=String(b||'').replace(/^v/i,'').split('.').map(x=>parseInt(x,10)||0);
+  for(let i=0;i<Math.max(pa.length,pb.length);i++){
+    if((pa[i]||0)!==(pb[i]||0)) return (pa[i]||0)>(pb[i]||0)?1:-1;
+  }
+  return 0;
+}
+function adaUpdate(terpasang,terbaru){ return !!terpasang&&!!terbaru&&bandingVersi(terbaru,terpasang)>0; }
+function tampilUpdate(){
+  const terpasang=versiTerpasang();
+  const banner=document.getElementById('update-banner');
+  const status=document.getElementById('update-status');
+  const btnAdmin=document.getElementById('btn-update-admin');
+  const tersedia=adaUpdate(terpasang,infoUpdate.versi)&&!!infoUpdate.url;
+  if(status){
+    status.textContent=!terpasang
+      ? 'Versi terpasang hanya terbaca di aplikasi Android (APK).'+(infoUpdate.versi?' Versi terbaru yang diterbitkan: '+infoUpdate.versi+'.':'')
+      : tersedia
+        ? 'Versi baru '+infoUpdate.versi+' tersedia (terpasang '+terpasang+'). Tekan Unduh & Install, lalu konfirmasi Install sekali di Android.'
+        : 'Aplikasi sudah versi terbaru'+(infoUpdate.versi?' ('+terpasang+')':'')+'. Pemeriksaan otomatis berjalan saat mulai dan berkala.';
+  }
+  if(btnAdmin)btnAdmin.classList.toggle('hidden',!tersedia);
+  if(!tersedia){ banner.classList.add('hidden'); return; }
+  const tunda=Number(localStorage.getItem('displayTV_update_tunda_'+infoUpdate.versi)||0);
+  if(Date.now()<tunda){ banner.classList.add('hidden'); return; }
+  document.getElementById('update-judul').textContent='Versi baru tersedia: '+infoUpdate.versi;
+  document.getElementById('update-isi').textContent='Aplikasi terpasang versi '+terpasang+'. Tekan Unduh & Install untuk memperbarui, lalu konfirmasi Install sekali di Android. Data display tidak hilang.';
+  banner.classList.remove('hidden');
+}
+function gabungInfoUpdate(versi,url){
+  versi=String(versi||'').trim(); url=String(url||'').trim();
+  if(!versi||!url) return;
+  if(!infoUpdate.versi||bandingVersi(versi,infoUpdate.versi)>0) infoUpdate={versi:versi,url:url};
+  tampilUpdate();
+}
+async function cekUpdate(){
+  // Sumber 1: sheet Pengaturan yang sudah ditarik bersama data display.
+  const s=data&&data.setting?data.setting:{};
+  gabungInfoUpdate(s.versi_apk,s.url_apk);
+  // Sumber 2 (cadangan, langsung aktif): update.json di repo GitHub.
+  try{
+    const r=await fetch(URL_UPDATE_JSON+'?t='+Date.now(),{cache:'no-store'});
+    if(r.ok){ const j=await r.json(); gabungInfoUpdate(j.versi||j.version,j.url_apk||j.url); }
+  }catch(e){}
+  tampilUpdate();
+}
+function unduhUpdate(){
+  if(!infoUpdate.url){ toast('URL unduh APK belum tersedia'); return; }
+  try{ if(window.AndroidTV&&AndroidTV.bukaUrl){ AndroidTV.bukaUrl(infoUpdate.url); return; } }catch(e){}
+  window.open(infoUpdate.url,'_blank');
+}
+document.getElementById('btn-update-unduh').onclick=unduhUpdate;
+document.getElementById('btn-update-admin').onclick=unduhUpdate;
+document.getElementById('btn-cek-update').onclick=async()=>{ await tarikDrive(true); await cekUpdate(); toast('Pemeriksaan update selesai'); };
+document.getElementById('btn-update-nanti').onclick=()=>{
+  if(infoUpdate.versi)localStorage.setItem('displayTV_update_tunda_'+infoUpdate.versi,String(Date.now()+24*60*60*1000));
+  document.getElementById('update-banner').classList.add('hidden');
+  toast('Pemberitahuan update ditunda 24 jam');
+};
 
 /* ---------- DISPLAY ---------- */
 function slides(){ return data.items.filter(i=>i.jenis!=='info'); }
@@ -558,6 +665,8 @@ document.getElementById('btn-simpan').onclick=()=>{
 document.getElementById('btn-batal').onclick=kosongkanForm;
 document.getElementById('btn-simpan-setting').onclick=()=>{
   data.setting={
+    versi_apk:data.setting.versi_apk||'',
+    url_apk:data.setting.url_apk||'',
     nama:document.getElementById('s-nama').value.trim(),
     sub:document.getElementById('s-sub').value.trim(),
     logo:document.getElementById('s-logo').value.trim()||'TV',
@@ -685,6 +794,8 @@ document.getElementById('btn-drive-kirim').onclick=()=>{
 };
 renderTema(); aturJenis(); segarkan();
 if(endpointDrive)tarikDrive(true);
+cekUpdate();
+setInterval(cekUpdate,30*60*1000);
 setInterval(()=>{ if(document.getElementById('admin').classList.contains('hidden')&&document.getElementById('login').classList.contains('hidden'))tarikDrive(true); },30000);
 setMode(location.hash==='#admin');
 </script>
