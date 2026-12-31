@@ -1,5 +1,5 @@
 {
-  "catatan": "URL endpoint Apps Script (/exec) dikunci di dalam aplikasi: tidak bisa diedit, diganti, atau dihapus dari Panel Admin, reset, maupun import data. Ikon logo UIN Ar-Raniry.",
+  "catatan": "Logo resmi UIN Ar-Raniry di header display menggantikan lingkaran teks UIN. URL endpoint Apps Script (/exec) terkunci di dalam aplikasi.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
-  "versi": "1.8"
+  "versi": "1.9"
 }

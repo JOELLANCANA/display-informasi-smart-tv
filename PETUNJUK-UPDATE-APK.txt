@@ -20,9 +20,9 @@ Cara kerja
 
 Keadaan saat ini
 ----------------
-- APK terbaru: versi 1.8 (versionCode 9), ikon logo UIN Ar-Raniry, endpoint Apps Script terkunci, file display-informasi-smart-tv.apk
+- APK terbaru: versi 1.9 (versionCode 10), ikon dan logo header UIN Ar-Raniry, endpoint Apps Script terkunci, file display-informasi-smart-tv.apk
   di folder Drive FISIP DATABSMART TV.
-- Sheet Pengaturan sudah diisi versi_apk = 1.8 dan url_apk = URL unduh Drive.
+- Sheet Pengaturan sudah diisi versi_apk = 1.9 dan url_apk = URL unduh Drive.
 - update.json di repo berisi versi dan URL yang sama.
 - Catatan: backend Apps Script yang sedang ter-deploy belum mengembalikan
   kunci versi_apk/url_apk. Agar sumber spreadsheet ikut terbaca, paste
