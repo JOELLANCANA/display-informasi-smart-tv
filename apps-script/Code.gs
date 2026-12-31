@@ -80,7 +80,9 @@ function setup() {
 }
 
 function idSpreadsheet_() {
-  return String(PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID') || SPREADSHEET_ID || '').trim();
+  var nilai = String(PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID') || SPREADSHEET_ID || '').trim();
+  var cocok = nilai.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  return cocok ? cocok[1] : nilai;
 }
 
 function spreadsheet_() {

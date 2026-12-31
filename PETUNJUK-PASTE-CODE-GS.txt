@@ -8,7 +8,7 @@ Langkah:
 2. Di Apps Script: hapus semua isi editor lama (Ctrl+A, Delete),
    lalu paste isi Code.gs yang baru. Simpan (Ctrl+S).
 3. Project Settings > Script Properties:
-   - SPREADSHEET_ID = ID spreadsheet (bagian antara /d/ dan /edit)
+   - SPREADSHEET_ID = ID spreadsheet saja, atau link spreadsheet lengkap juga bisa
    - ADMIN_TOKEN = token pilihan sendiri (jangan kirim lewat chat)
 4. Jalankan fungsi setup > Allow / Izinkan.
 5. Deploy > Manage deployments > Edit > New version,
