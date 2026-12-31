@@ -288,7 +288,8 @@ const CONTOH={
 };
 
 let data=muat();
-let endpointDrive=localStorage.getItem('displayTV_endpoint')||'';
+const ENDPOINT_BAWAAN='https://script.google.com/macros/s/AKfycbyUjUyGDzalQTkr6hQwDOXcxFTMFpzsq2KkM195JdNLmM5omzZ5swU6kHCT7Dgs4jIy3A/exec';
+let endpointDrive=localStorage.getItem('displayTV_endpoint')||ENDPOINT_BAWAAN;
 let tokenDrive=localStorage.getItem('displayTV_token')||'';
 let menerapkanRemote=false, timerKirim=null;
 let indeks=0, timer=null, editId=null, temaPilih='emerald', gambarBaru='';
