@@ -98,3 +98,15 @@ UPDATE v2.5 - APK UPDATE OTOMATIS TANPA DOWNLOAD:
 - Bila internet putus, APK memakai salinan lokal di dalam APK (fallback offline).
 - Batas Android: perubahan shell APK itu sendiri (ikon/izin/native) tetap
   butuh install APK baru sekali; update aplikasi/display berikutnya otomatis.
+
+UPDATE BACKEND v6 - DASHBOARD DATA AKUN SUPER ADMIN:
+- Dashboard Super Admin menampilkan semua data sheet Akun: username, nama
+  unit, penanggung jawab, email/HP, nama header, warna tema, status
+  Menunggu/Disetujui/Ditolak, aktif/nonaktif, hash password terpotong
+  (masked, password tidak disimpan plaintext), tanggal daftar, disetujui
+  oleh/tanggal, dan Token Verifikasi yang sudah di-generate (lihat, salin,
+  buat ulang), lengkap dengan pencarian dan filter status.
+- Data lengkap itu hanya dikembalikan backend untuk sesi Super Admin.
+- Deploy backend: paste Code.gs v6, jalankan setup(), lalu Deploy
+  New version Anyone. URL /exec tetap. APK token-saja otomatis memuat
+  versi web live terbaru.

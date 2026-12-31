@@ -1,5 +1,5 @@
 // Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 5.
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 6.
 // Satu spreadsheet induk, data tiap unit terpisah:
 //   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
 // Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
@@ -45,7 +45,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:5, multiAkun:true, tokenDisplay:true,
+      ok:true, app:'display-informasi-smart-tv', versi:6, multiAkun:true, tokenDisplay:true, dashboardAkunLengkap:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -254,13 +254,24 @@ function daftarAkunPublik_() {
   return semuaAkun_().filter(function (a) { return a.status === 'Disetujui' && a.aktif; })
     .map(akunPublik_);
 }
+function hashMasked_(hash) {
+  const h = String(hash || '');
+  if (!h) return '';
+  return h.length > 18 ? h.slice(0, 10) + '...' + h.slice(-6) : h.slice(0, 4) + '...';
+}
+// Dashboard Super Admin: semua kolom sheet Akun ditampilkan, password hanya
+// hash terpotong (masked) dan token yang sudah di-generate. Fungsi ini hanya
+// dipanggil sesudah sesi Super Admin terverifikasi.
 function daftarAkunSuper_() {
   return semuaAkun_().map(function (a) {
+    pastikanToken_(a);
     return { username:a.username, unit:a.unit, pj:a.pj, kontak:a.kontak,
       header:a.header, warna:a.warna, status:a.status, aktif:a.aktif,
+      passwordHashMasked:hashMasked_(a.passwordHash),
+      passwordHashAda:!!a.passwordHash,
       tanggalDaftar:a.tanggalDaftar, disetujuiOleh:a.disetujuiOleh,
       tanggalDisetujui:a.tanggalDisetujui,
-      tokenDisplay:(a.status === 'Disetujui' ? tokenUntukAkun_(a) : '') };
+      tokenDisplay:tokenUntukAkun_(a), tokenVersi:a.tokenVersi || 1 };
   });
 }
 function statusNormal_(v) {
@@ -467,7 +478,7 @@ function tokenNormal_(kode) {
   return String(kode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 function pastikanToken_(a) {
-  if (!a || a.status !== 'Disetujui') return a;
+  if (!a) return a;
   const token = tokenUntukAkun_(a);
   if (!a.tokenHash || !a.tokenSalt || hashPassword_(tokenNormal_(token), a.tokenSalt) !== a.tokenHash) {
     a.tokenSalt = Utilities.getUuid();
@@ -492,7 +503,7 @@ function resetTokenAkun_(username, olehSuper) {
   pastikanStruktur_();
   const a = cariAkun_(username);
   if (!a) throw new Error('Akun tidak ditemukan.');
-  if (a.status !== 'Disetujui') throw new Error('Token Verifikasi hanya untuk akun yang sudah disetujui Super Admin.');
+  if (!olehSuper && a.status !== 'Disetujui') throw new Error('Token Verifikasi hanya untuk akun yang sudah disetujui Super Admin.');
   a.tokenVersi = (a.tokenVersi || 1) + 1;
   a.tokenSalt = Utilities.getUuid();
   a.tokenHash = hashPassword_(tokenNormal_(tokenUntukAkun_(a)), a.tokenSalt);

@@ -307,6 +307,20 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
 .tabs{flex-wrap:wrap}
 .token-besar{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;font-weight:900;letter-spacing:.08em;color:#064e33;background:#fdf3d7;border:2px dashed #c9a24b;border-radius:16px;padding:16px;text-align:center;margin:10px 0;word-break:break-all}
 .token-kecil{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;color:#064e33}
+.filter-akun{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px;text-align:left;margin:8px 0 16px}
+.filter-akun label{margin-top:0}
+.akun-kartu{border:1px solid #e3d3a4;border-radius:20px;padding:18px;margin:0 0 16px;background:linear-gradient(180deg,#fffef9,#fdf8e8);text-align:left}
+.akun-kepala{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+.akun-kepala h3{margin:0;color:#064e33;font-family:Georgia,serif;font-size:22px}
+.akun-kepala small{color:#5d6f65}
+.detail-akun{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;margin:0}
+.detail-akun div{min-width:0;border-top:1px dashed #e3d3a4;padding-top:8px}
+.detail-akun dt{font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#8a6d1f}
+.detail-akun dd{margin:4px 0 0;font-weight:700;color:#22352b;overflow-wrap:anywhere;line-height:1.45}
+.detail-akun .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+.warna-akun{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid #c9a24b;vertical-align:-4px;margin-right:7px}
+@media(max-width:900px){.detail-akun{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.filter-akun,.detail-akun{grid-template-columns:1fr}.akun-kartu{padding:15px}}
 input.kode-tv{font-size:22px;text-align:center;letter-spacing:.06em;padding:18px}
 
 /* ===== RESPONSIF RASIO PERANGKAT: TV / MONITOR / TABLET / SMARTPHONE ===== */
@@ -567,7 +581,14 @@ input.kode-tv{font-size:clamp(17px,4.6vw,22px)}
   </div>
   <h3>Arsip Broadcast Super Admin</h3>
   <div id="super-broadcast"></div>
-  <h2 class="judul">Semua akun unit</h2>
+  <h2 class="judul">Dashboard Data Akun (sheet Akun)</h2>
+  <p>Semua data akun ditampilkan di sini, termasuk hash password terpotong dan Token Verifikasi yang sudah di-generate.</p>
+  <div class="filter-akun">
+   <div><label>Cari akun</label><input id="super-cari" placeholder="Username, unit, penanggung jawab, email/HP, header..." oninput="gambarSuper()"></div>
+   <div><label>Filter status</label><select id="super-filter" onchange="gambarSuper()">
+    <option value="">Semua status</option><option>Menunggu</option><option>Disetujui</option><option>Ditolak</option>
+   </select></div>
+  </div>
   <div id="super-akun"></div>
   <p class="hint">Database resmi: sheet <b>Akun</b> (username, nama unit, penanggung jawab, email/HP, nama header, warna tema, <b>status</b> Menunggu/Disetujui/Ditolak, aktif/nonaktif, hash password, tanggal daftar, disetujui oleh/tanggal). Password tidak disimpan plaintext.</p>
   <p style="margin-top:16px"><button class="btn abu kecil" onclick="keluarSuper()">Keluar Panel Super Admin</button></p>
@@ -896,6 +917,40 @@ async function masukSuper(){
  }catch(e){alert(e.message);}
 }
 function keluarSuper(){superToken='';superAkun=[];layar('displaytv');}
+function tagStatus(a){
+ return a.status==='Disetujui'?'<span class="tag">DISETUJUI</span>':
+  a.status==='Ditolak'?'<span class="tag tolak">DITOLAK</span>':'<span class="tag tunggu">MENUNGGU</span>';
+}
+function hashTampil(a){
+ const h=String(a.passwordHashMasked||'');
+ if(h)return h.length>22?h.slice(0,10)+'...'+h.slice(-6):h;
+ return a.passwordHashAda?'Hash tersimpan di sheet Akun':'Belum ada hash';
+}
+function detailAkun(a){
+ const kolom=[
+  ['Username',esc(a.username)],['Nama unit',esc(a.unit)],
+  ['Penanggung jawab',esc(a.pj)],['Email / HP',esc(a.kontak)],
+  ['Nama header',esc(a.header)],
+  ['Warna tema',`<span class="warna-akun" style="background:${esc(a.warna||'#0a7a4b')}"></span>${esc(a.warna||'-')}`],
+  ['Status',tagStatus(a)],
+  ['Aktif / nonaktif',a.aktif?'<span class="tag">AKTIF</span>':'<span class="tag mati">NONAKTIF</span>'],
+  ['Hash password (terpotong)',`<span class="mono">${esc(hashTampil(a))}</span>`],
+  ['Tanggal daftar',esc(a.tanggalDaftar||'-')],
+  ['Disetujui oleh',esc(a.disetujuiOleh||'-')],
+  ['Tanggal disetujui',esc(a.tanggalDisetujui||'-')],
+  ['Token Verifikasi Display',a.tokenDisplay?`<span class="token-kecil">${esc(a.tokenDisplay)}</span>`:'Belum di-generate']
+ ];
+ return `<article class="akun-kartu">
+  <div class="akun-kepala"><div><h3>${esc(a.unit||a.username)}</h3>
+   <small>username: ${esc(a.username)} • header: ${esc(a.header||'-')}</small></div>
+   <div>${tagStatus(a)} ${a.aktif?'<span class="tag">AKTIF</span>':'<span class="tag mati">NONAKTIF</span>'}</div></div>
+  <dl class="detail-akun">${kolom.map(k=>`<div><dt>${k[0]}</dt><dd>${k[1]||'-'}</dd></div>`).join('')}</dl>
+  <div class="aksi" style="margin-top:14px">
+   ${a.status==='Menunggu'?`<button class="btn kecil" onclick="setujui('${a.username}')">Setujui</button>
+   <button class="btn kecil merah" onclick="tolak('${a.username}')">Tolak</button>`:''}
+   ${a.status==='Disetujui'?`<button class="btn kecil ${a.aktif?'merah':'abu'}" onclick="toggleAktif('${a.username}',${!a.aktif})">${a.aktif?'Nonaktifkan':'Aktifkan'}</button>`:''}
+  </div>${aksiAkun(a)}</article>`;
+}
 function gambarSuper(){
  const menunggu=superAkun.filter(a=>a.status==='Menunggu');
  const disetujui=superAkun.filter(a=>a.status==='Disetujui');
@@ -904,20 +959,14 @@ function gambarSuper(){
    <div><b>${disetujui.length}</b><small>AKUN DISETUJUI</small></div>
    <div><b>${disetujui.filter(a=>a.aktif).length}</b><small>AKUN AKTIF</small></div>
    <div><b>${superAkun.filter(a=>a.status==='Ditolak').length}</b><small>PENDAFTARAN DITOLAK</small></div>`;
- $('super-pendaftar').innerHTML=menunggu.length?`<table><tr><th>Unit / Username</th><th>Penanggung jawab</th><th>Header &amp; tema</th><th>Status</th><th>Aksi Super Admin</th></tr>`+
-  menunggu.map(d=>`<tr><td><b>${esc(d.unit)}</b><br><small>username: ${esc(d.username)} • daftar ${esc(d.tanggalDaftar||'')}</small></td>
-   <td>${esc(d.pj)}<br><small>${esc(d.kontak)}</small></td>
-   <td>${esc(d.header)}<br><span class="dot" style="width:22px;height:22px;background:${esc(d.warna)};display:inline-grid;vertical-align:middle"></span></td>
-   <td><span class="tag tunggu">MENUNGGU</span></td>
-   <td><div class="aksi"><button class="btn kecil" onclick="setujui('${d.username}')">Setujui</button>
-   <button class="btn kecil merah" onclick="tolak('${d.username}')">Tolak</button></div>${aksiAkun(d)}</td></tr>`).join('')+'</table>'
+ $('super-pendaftar').innerHTML=menunggu.length?menunggu.map(detailAkun).join('')
   :'<div class="pesan ok">Tidak ada pendaftaran yang menunggu persetujuan.</div>';
- $('super-akun').innerHTML=`<table><tr><th>Akun unit</th><th>Penanggung jawab</th><th>Status persetujuan</th><th>Aktif?</th><th>Aksi</th></tr>`+
-  superAkun.filter(a=>a.status!=='Menunggu').map(a=>`<tr><td><b>${esc(a.header)}</b><br><small>${esc(a.unit)} • username: ${esc(a.username)}</small></td>
-   <td>${esc(a.pj)}<br><small>${esc(a.kontak)}</small></td>
-   <td>${a.status==='Disetujui'?'<span class="tag">DISETUJUI</span>':'<span class="tag tolak">DITOLAK</span>'}</td>
-   <td>${a.aktif?'<span class="tag">AKTIF</span>':'<span class="tag mati">NONAKTIF</span>'}</td>
-   <td>${a.status==='Disetujui'?`<button class="btn kecil ${a.aktif?'merah':'abu'}" onclick="toggleAktif('${a.username}',${!a.aktif})">${a.aktif?'Nonaktifkan':'Aktifkan'}</button>`:''}${aksiAkun(a)}</td></tr>`).join('')+'</table>';
+ const cari=String(($('super-cari')||{}).value||'').trim().toLowerCase();
+ const filter=String(($('super-filter')||{}).value||'');
+ const tampil=superAkun.filter(a=>(!filter||a.status===filter)&&
+  (!cari||[a.username,a.unit,a.pj,a.kontak,a.header,a.status].join(' ').toLowerCase().includes(cari)));
+ $('super-akun').innerHTML=tampil.length?tampil.map(detailAkun).join('')
+  :'<div class="pesan">Tidak ada akun yang cocok dengan pencarian/filter.</div>';
 }
 
 let superTimer=null, broadcastItems=[], bcGambarData='';
@@ -936,7 +985,7 @@ async function muatSuper(manual){
 function aksiAkun(a){
  return `${a.tokenDisplay?`<div style="margin:6px 0">Token Display: <span class="token-kecil">${esc(a.tokenDisplay)}</span></div>`:''}<div class="aksi">
   ${a.tokenDisplay?`<button class="btn kecil abu" onclick="salinTokenSuper('${a.username}')">Salin Token</button>`:''}
-  ${a.status==='Disetujui'?`<button class="btn kecil abu" onclick="resetTokenSuper('${a.username}')">Buat Ulang Token</button>`:''}
+  <button class="btn kecil abu" onclick="resetTokenSuper('${a.username}')">Buat Ulang Token</button>
   <button class="btn kecil abu" onclick="resetPassword('${a.username}')">Reset Password</button>
   <button class="btn kecil abu" onclick="editAkun('${a.username}')">Edit</button>
   ${a.username!=='fisip'?`<button class="btn kecil merah" onclick="hapusAkun('${a.username}')">Hapus</button>`:''}
