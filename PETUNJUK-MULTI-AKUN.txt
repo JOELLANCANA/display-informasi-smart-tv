@@ -53,3 +53,7 @@ UPDATE v2.1 / BACKEND v4:
 - Super Admin: Reset Password (password sementara dikirim ke email pendaftaran user), Edit akun, Hapus akun (sheet unit diarsipkan ARSIP_). Akun FISIP utama tidak bisa dihapus.
 - User ganti password di Panel Admin unit > Ganti Password.
 - Deploy backend: paste Code.gs v4, jalankan izinKirimEmail() > Allow, lalu Deploy New version Anyone. URL /exec tetap.
+
+BROADCAST SUPER ADMIN:
+- Super Admin membuat pengumuman/upload bahan/generate AI di Panel Super Admin > Pengumuman & Bahan Broadcast, terkirim ke display semua user.
+- Arsip Broadcast per bulan/tanggal: On/Off, Edit, Hapus, Post Ulang. Sheet Flyer_BROADCAST dan Informasi_BROADCAST.

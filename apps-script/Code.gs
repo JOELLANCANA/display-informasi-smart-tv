@@ -39,9 +39,9 @@ function doGet(e) {
     if (action === 'load') {
       const username = usernameBersih_((e.parameter && e.parameter.akun) || '');
       if (!username || username === 'fisip') {
-        return json_({ ok:true, data:bacaLegacy_(), akun:akunPublik_(cariAkun_('fisip') || akunFisipBawaan_()), updated:waktuUbah_() });
+        return json_({ ok:true, data:denganBroadcast_(bacaLegacy_()), akun:akunPublik_(cariAkun_('fisip') || akunFisipBawaan_()), updated:waktuUbah_() });
       }
-      return json_({ ok:true, data:bacaUnit_(username, true), akun:akunPublik_(akunWajibAktif_(username)), updated:waktuUbah_() });
+      return json_({ ok:true, data:denganBroadcast_(bacaUnit_(username, true)), akun:akunPublik_(akunWajibAktif_(username)), updated:waktuUbah_() });
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
@@ -60,8 +60,8 @@ function doPost(e) {
     const action = String(b.action || '');
     if (action === 'load' || action === 'display_load') {
       const username = usernameBersih_(b.username || b.akun || 'fisip') || 'fisip';
-      if (username === 'fisip') return json_({ ok:true, data:bacaLegacy_(), akun:akunPublik_(cariAkun_('fisip') || akunFisipBawaan_()), updated:waktuUbah_() });
-      return json_({ ok:true, data:bacaUnit_(username, true), akun:akunPublik_(akunWajibAktif_(username)), updated:waktuUbah_() });
+      if (username === 'fisip') return json_({ ok:true, data:denganBroadcast_(bacaLegacy_()), akun:akunPublik_(cariAkun_('fisip') || akunFisipBawaan_()), updated:waktuUbah_() });
+      return json_({ ok:true, data:denganBroadcast_(bacaUnit_(username, true)), akun:akunPublik_(akunWajibAktif_(username)), updated:waktuUbah_() });
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     if (action === 'register') return json_({ ok:true, akun:daftarAkun_(b) });
@@ -93,6 +93,8 @@ function doPost(e) {
     if (action === 'super_reset') { sesiWajib_(b.token, 'super'); return json_(resetPasswordAkun_(b)); }
     if (action === 'super_edit') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:editAkun_(b) }); }
     if (action === 'super_delete') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:hapusAkun_(b) }); }
+    if (action === 'super_broadcast_load') { sesiWajib_(b.token, 'super'); return json_({ ok:true, items:bacaBroadcast_(false) }); }
+    if (action === 'super_broadcast_save') { sesiWajib_(b.token, 'super'); return json_({ ok:true, items:tulisBroadcast_(b.items) }); }
     if (action === 'change_password') { const sesi=sesiWajib_(b.token,'user'); return json_(gantiPasswordSendiri_(sesi.username,b)); }
     return json_({ ok:false, error:'Aksi tidak dikenal' });
   } catch (err) { return json_({ ok:false, error:String(err.message || err) }); }
@@ -122,6 +124,8 @@ function pastikanStruktur_(ss) {
   siapkanSheet_(ss, 'Informasi', HEAD_INFO_LAMA, [], [10,8,12,34,64,9]);
   siapkanSheet_(ss, 'Pengaturan', HEAD_SETTING, [], [16,70,52]);
   siapkanSheet_(ss, 'Akun', HEAD_AKUN, [], [16,38,30,30,38,14,16,10,34,20,16,20,18]);
+  siapkanSheet_(ss, 'Flyer_BROADCAST', HEAD_FLYER, [], [16,8,10,12,42,60,42,9,14,22]);
+  siapkanSheet_(ss, 'Informasi_BROADCAST', HEAD_INFO, [], [16,8,12,34,64,9,14]);
   let fisip = cariAkun_('fisip');
   if (!fisip) {
     fisip = akunFisipBawaan_();
@@ -476,6 +480,32 @@ function sesiWajib_(token, peran) {
 function cekTokenLegacy_(b) {
   const token = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
   if (token && String(b.token || '') !== token) throw new Error('Password admin salah');
+}
+
+/* ---------------- BROADCAST SUPER ADMIN ---------------- */
+// Bahan/pengumuman Super Admin tampil di display SEMUA user.
+function bacaBroadcast_(hanyaAktif) {
+  pastikanStruktur_();
+  const ss = spreadsheet_();
+  return bacaBarisFlyer_(sheet_(ss, 'Flyer_BROADCAST'), hanyaAktif)
+    .concat(bacaBarisInfo_(sheet_(ss, 'Informasi_BROADCAST'), hanyaAktif))
+    .map(function (it) { it.broadcast = true; it.label = it.label || 'Pengumuman Super Admin'; return it; });
+}
+function denganBroadcast_(data) {
+  try { data.items = bacaBroadcast_(true).concat(data.items || []); } catch (e) {}
+  return data;
+}
+function tulisBroadcast_(items) {
+  pastikanStruktur_();
+  const ss = spreadsheet_();
+  const pisah = pisahItems_(items || []);
+  gantiIsi_(sheet_(ss, 'Flyer_BROADCAST'), HEAD_FLYER.length,
+    pisah.flyer.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK', it.jenis,
+      it.tema, it.judul, it.isi, it.gambar, i + 1, it.tanggal, it.label || 'Pengumuman Super Admin']; }));
+  gantiIsi_(sheet_(ss, 'Informasi_BROADCAST'), HEAD_INFO.length,
+    pisah.info.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK',
+      it.tema, it.judul, it.isi, i + 1, it.tanggal]; }));
+  return bacaBroadcast_(false);
 }
 
 /* ---------------- DATA UNIT ---------------- */

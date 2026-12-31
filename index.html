@@ -401,6 +401,22 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
   <div id="super-edit"></div>
   <h2 class="judul">Pendaftaran menunggu persetujuan</h2>
   <div id="super-pendaftar"></div>
+  <h2 class="judul">Pengumuman &amp; Bahan Broadcast ke Semua Display</h2>
+  <p>Bahan dari Super Admin tampil di display TV <b>semua user/unit</b>, di samping bahan unit masing-masing.</p>
+  <div style="text-align:left">
+   <label>Jenis bahan</label><select id="bc-jenis"><option value="flyer">Flyer</option><option value="info">Informasi / Pengumuman panel</option></select>
+   <label>Judul pengumuman</label><input id="bc-judul" placeholder="Judul pengumuman untuk semua display">
+   <label>Isi pengumuman</label><textarea id="bc-isi" rows="3" placeholder="Isi pengumuman"></textarea>
+   <label>Gambar bahan (upload sendiri, opsional)</label><input type="file" id="bc-file" accept="image/*">
+   <label>atau URL gambar</label><input id="bc-gambar" placeholder="https://...">
+   <div class="aksi" style="margin-top:10px">
+    <button class="btn kecil" onclick="tambahBroadcast()">Kirim ke Semua Display</button>
+    <button class="btn kecil abu" onclick="generateBroadcast()">Generate Gambar AI</button>
+   </div>
+   <div id="bc-pratinjau"></div>
+  </div>
+  <h3>Arsip Broadcast Super Admin</h3>
+  <div id="super-broadcast"></div>
   <h2 class="judul">Semua akun unit</h2>
   <div id="super-akun"></div>
   <p class="hint">Database resmi: sheet <b>Akun</b> (username, nama unit, penanggung jawab, email/HP, nama header, warna tema, <b>status</b> Menunggu/Disetujui/Ditolak, aktif/nonaktif, hash password, tanggal daftar, disetujui oleh/tanggal). Password tidak disimpan plaintext.</p>
@@ -682,12 +698,13 @@ function gambarSuper(){
    <td>${a.status==='Disetujui'?`<button class="btn kecil ${a.aktif?'merah':'abu'}" onclick="toggleAktif('${a.username}',${!a.aktif})">${a.aktif?'Nonaktifkan':'Aktifkan'}</button>`:''}${aksiAkun(a)}</td></tr>`).join('')+'</table>';
 }
 
-let superTimer=null;
+let superTimer=null, broadcastItems=[], bcGambarData='';
 async function muatSuper(manual){
  if(!superToken)return;
  try{
   const j=await api({action:'super_list',token:superToken});
   superAkun=j.akun||[];gambarSuper();
+  try{const b=await api({action:'super_broadcast_load',token:superToken});broadcastItems=b.items||[];gambarBroadcast();}catch(e){}
   const el=$('super-muat');if(el)el.textContent='Terakhir diperbarui '+new Date().toLocaleTimeString('id-ID');
   if(manual)toast('Daftar pendaftar diperbarui: '+superAkun.filter(a=>a.status==='Menunggu').length+' menunggu');
  }catch(e){if(manual)alert(e.message);}
@@ -749,6 +766,60 @@ async function gantiPassword(){
   $('pw-lama').value='';$('pw-baru').value='';toast(j.pesan||'Password diganti');
  }catch(e){alert(e.message);}
 }
+
+function gambarBroadcast(){
+ const el=$('super-broadcast');if(!el)return;
+ if(!broadcastItems.length){el.innerHTML='<div class="pesan ok">Belum ada bahan broadcast.</div>';return;}
+ const grup={};
+ broadcastItems.slice().sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal)))
+  .forEach(it=>{const k=String(it.tanggal||'').slice(0,7);(grup[k]=grup[k]||[]).push(it);});
+ const namaBulan=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+ el.innerHTML=Object.keys(grup).sort().reverse().map(k=>{
+  const [th,bl]=k.split('-');
+  return `<h4>${namaBulan[Number(bl)-1]||''} ${th} (${grup[k].length} bahan)</h4><table>`+
+   grup[k].map(it=>`<tr><td>${it.gambar?`<img src="${esc(it.gambar)}" style="width:90px;border-radius:8px">`:''}<b>${esc(it.judul)}</b><br><small>${esc(it.isi)} • ${esc(it.tanggal)} • ${it.jenis==='info'?'INFORMASI':'FLYER'}</small></td>
+    <td>${it.aktif!==false?'<span class="tag">ON</span>':'<span class="tag mati">OFF</span>'}</td>
+    <td><div class="aksi">
+     <button class="btn kecil abu" onclick="toggleBroadcast('${it.id}')">${it.aktif!==false?'Off':'On'}</button>
+     <button class="btn kecil abu" onclick="editBroadcast('${it.id}')">Edit</button>
+     <button class="btn kecil abu" onclick="postUlangBroadcast('${it.id}')">Post Ulang</button>
+     <button class="btn kecil merah" onclick="hapusBroadcast('${it.id}')">Hapus</button>
+    </div></td></tr>`).join('')+'</table>';
+ }).join('');
+}
+async function simpanBroadcast(){
+ const j=await api({action:'super_broadcast_save',token:superToken,items:broadcastItems});
+ broadcastItems=j.items||broadcastItems;gambarBroadcast();
+}
+async function tambahBroadcast(){
+ const judul=$('bc-judul').value.trim(), isi=$('bc-isi').value.trim();
+ if(!judul&&!isi){alert('Isi judul atau isi pengumuman dulu.');return;}
+ let gambar=bcGambarData||$('bc-gambar').value.trim();
+ const file=$('bc-file').files[0];
+ if(file){gambar=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});}
+ broadcastItems.unshift({id:'bc-'+Date.now(),aktif:true,jenis:$('bc-jenis').value,tema:'emerald',
+  judul,isi,gambar,tanggal:new Date().toISOString().slice(0,10),label:'Pengumuman Super Admin'});
+ try{await simpanBroadcast();$('bc-judul').value='';$('bc-isi').value='';$('bc-gambar').value='';$('bc-file').value='';bcGambarData='';$('bc-pratinjau').innerHTML='';
+  toast('Bahan broadcast terkirim ke semua display');}catch(e){alert(e.message);}
+}
+function generateBroadcast(){
+ const judul=$('bc-judul').value.trim()||'Pengumuman';
+ const prompt=encodeURIComponent('Islamic mandala emerald gold professional announcement background, mihrab arch, no text, theme: '+judul);
+ bcGambarData='https://image.pollinations.ai/prompt/'+prompt+'?width=1280&height=720&nologo=true&seed='+Date.now();
+ $('bc-pratinjau').innerHTML=`<p><img src="${bcGambarData}" style="max-width:100%;border-radius:12px"></p><small>Gambar AI dibuat, klik Kirim ke Semua Display untuk memakainya. Batas gratis 1 gambar/45 detik.</small>`;
+}
+async function toggleBroadcast(id){const it=broadcastItems.find(x=>x.id===id);if(it)it.aktif=it.aktif===false;try{await simpanBroadcast();}catch(e){alert(e.message);}}
+async function hapusBroadcast(id){if(!confirm('Hapus bahan broadcast ini dari semua display?'))return;
+ broadcastItems=broadcastItems.filter(x=>x.id!==id);try{await simpanBroadcast();}catch(e){alert(e.message);}}
+async function postUlangBroadcast(id){const i=broadcastItems.findIndex(x=>x.id===id);if(i<0)return;
+ const it=broadcastItems.splice(i,1)[0];it.aktif=true;it.tanggal=new Date().toISOString().slice(0,10);
+ broadcastItems.unshift(it);try{await simpanBroadcast();toast('Bahan dipost ulang ke semua display');}catch(e){alert(e.message);}}
+function editBroadcast(id){const it=broadcastItems.find(x=>x.id===id);if(!it)return;
+ $('bc-jenis').value=it.jenis==='info'?'info':'flyer';$('bc-judul').value=it.judul||'';
+ $('bc-isi').value=it.isi||'';$('bc-gambar').value=it.gambar&&!String(it.gambar).startsWith('data:')?it.gambar:'';
+ broadcastItems=broadcastItems.filter(x=>x.id!==id);gambarBroadcast();
+ $('bc-judul').scrollIntoView({behavior:'smooth'});toast('Edit bahan, lalu klik Kirim ke Semua Display');}
+
 async function setujui(username){
  try{const j=await api({action:'super_decide',token:superToken,username,keputusan:'Setujui'});superAkun=j.akun;gambarSuper();cekBackend();toast('Akun '+username+' disetujui');}
  catch(e){alert(e.message);}
