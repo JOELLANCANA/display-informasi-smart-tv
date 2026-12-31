@@ -302,28 +302,53 @@ html,body{height:100%}#display{height:100vh;height:100dvh}
 textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12px;background:#fff;font-size:15.5px;margin:6px 0 16px;resize:vertical}
 .check{display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;margin:8px 0 16px}
 .check input{width:auto;margin:0;transform:scale(1.25);accent-color:#0a7a4b}
+.tabs{flex-wrap:wrap}
+.token-besar{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:26px;font-weight:900;letter-spacing:.08em;color:#064e33;background:#fdf3d7;border:2px dashed #c9a24b;border-radius:16px;padding:16px;text-align:center;margin:10px 0;word-break:break-all}
+.token-kecil{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800;color:#064e33}
+input.kode-tv{font-size:22px;text-align:center;letter-spacing:.06em;padding:18px}
 </style></head><body>
 
-<!-- LOGIN -->
-<section id="login" class="layar-akun">
+<!-- DISPLAY TV: cukup sandi user atau token verifikasi -->
+<section id="displaytv" class="layar-akun">
  <div class="card">
-  <h1>Display TV Multi-Akun</h1>
-  <p>Setiap user/unit <b>mendaftar akun terlebih dahulu</b>, lalu <b>disetujui Super Admin</b>. Hanya akun yang sudah disetujui dan aktif yang bisa login dan menampilkan display-nya.</p>
+  <h1>Display TV</h1>
+  <p>Cukup masukkan <b>sandi user</b> atau <b>Token Verifikasi Display</b> akun Anda. Sistem mengenali akunnya dan bahan display unit Anda tampil otomatis. Login sekali, TV mengingatnya.</p>
   <div class="tabs">
-    <button class="aktif" onclick="layar('login')">Login</button>
+    <button class="aktif" onclick="layar('displaytv')">Display TV</button>
+    <button onclick="layar('login')">Login Browser</button>
     <button onclick="layar('daftar')">Daftar Akun</button>
     <button onclick="layar('superlogin')">Super Admin</button>
   </div>
-  <div id="login-pesan"></div><div id="backend-pesan"></div>
-  <p style="margin-bottom:10px"><b>Akun yang sudah disetujui &amp; aktif:</b></p>
-  <div class="akun" id="daftar-akun"></div>
+  <div id="display-pesan"></div><div id="backend-pesan"></div>
+  <label>Sandi User / Token Verifikasi Display</label>
+  <input type="password" id="kode-tv" class="kode-tv" placeholder="mis. DSP-XXXX-XXXX-XXXX" autocomplete="off"
+   onkeydown="if(event.key==='Enter')masukDisplay()">
+  <button class="btn" onclick="masukDisplay()">Tampilkan Display</button>
+  <p class="hint">Token Verifikasi ada di <b>Panel Admin akun Anda</b> (login dari browser) dan di Panel Super Admin. Token bisa dibuat ulang; token lama langsung tidak berlaku.<br>
+  Untuk input data, gunakan tab <b>Login Browser</b> dengan username + password.</p>
+ </div>
+</section>
+
+<!-- LOGIN BROWSER (input data) -->
+<section id="login" class="layar-akun hidden">
+ <div class="card">
+  <h1>Login Browser</h1>
+  <p>Untuk <b>input data</b> dari HP/laptop: login dengan <b>username + password</b> akun unit yang sudah disetujui Super Admin.</p>
+  <div class="tabs">
+    <button onclick="layar('displaytv')">Display TV</button>
+    <button class="aktif" onclick="layar('login')">Login Browser</button>
+    <button onclick="layar('daftar')">Daftar Akun</button>
+    <button onclick="layar('superlogin')">Super Admin</button>
+  </div>
+  <div id="login-pesan"></div>
   <div class="duo">
     <div><label>Username</label><input id="username" placeholder="mis. fisip" autocomplete="username"></div>
-    <div><label>Password</label><input type="password" id="password" placeholder="Password akun" autocomplete="current-password"></div>
+    <div><label>Password</label><input type="password" id="password" placeholder="Password akun" autocomplete="current-password"
+     onkeydown="if(event.key==='Enter')masuk()"></div>
   </div>
-  <button class="btn" onclick="masuk()">Masuk ke Display Unit</button>
+  <button class="btn" onclick="masuk()">Masuk Panel Admin Unit</button>
   <p class="hint">Belum punya akun? Tekan <b>Daftar Akun</b>. Akun baru berstatus <b>Menunggu Persetujuan</b> dan belum bisa login sebelum disetujui Super Admin.<br>
-  Password tersimpan sebagai hash di backend, bukan teks asli. TV mengingat akun yang login.</p>
+  Di TV/display cukup sandi atau Token Verifikasi, tanpa username (tab <b>Display TV</b>).</p>
  </div>
 </section>
 
@@ -333,7 +358,8 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
   <h1>Pendaftaran Akun Unit</h1>
   <p>Isi data unit Anda. Setelah terkirim, akun berstatus <b>Menunggu Persetujuan</b> Super Admin dan <b>belum bisa login</b>.</p>
   <div class="tabs">
-    <button onclick="layar('login')">Login</button>
+    <button onclick="layar('displaytv')">Display TV</button>
+    <button onclick="layar('login')">Login Browser</button>
     <button class="aktif" onclick="layar('daftar')">Daftar Akun</button>
     <button onclick="layar('superlogin')">Super Admin</button>
   </div>
@@ -370,7 +396,7 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
   <div class="alur"><span>1. Daftar ✓</span>➜<span class="nyala">2. Menunggu Persetujuan</span>➜<span>3. Disetujui Super Admin</span>➜<span>4. Bisa Login</span></div>
   <div class="ringkas" id="menunggu-ringkas"></div>
   <div class="pesan tunggu">Setelah disetujui, login dengan username dan password yang Anda daftarkan. Bila ditolak, Super Admin akan menghubungi penanggung jawab unit.</div>
-  <button class="btn abu" onclick="layar('login')">Kembali ke Login</button>
+  <button class="btn abu" onclick="layar('displaytv')">Kembali</button>
  </div>
 </section>
 
@@ -380,7 +406,8 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
   <h1>Login Super Admin</h1>
   <p>Khusus pengelola utama: menyetujui/menolak pendaftaran akun dan mengaktifkan/menonaktifkan akun unit.</p>
   <div class="tabs">
-    <button onclick="layar('login')">Login</button>
+    <button onclick="layar('displaytv')">Display TV</button>
+    <button onclick="layar('login')">Login Browser</button>
     <button onclick="layar('daftar')">Daftar Akun</button>
     <button class="aktif" onclick="layar('superlogin')">Super Admin</button>
   </div>
@@ -420,7 +447,7 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
   <h2 class="judul">Semua akun unit</h2>
   <div id="super-akun"></div>
   <p class="hint">Database resmi: sheet <b>Akun</b> (username, nama unit, penanggung jawab, email/HP, nama header, warna tema, <b>status</b> Menunggu/Disetujui/Ditolak, aktif/nonaktif, hash password, tanggal daftar, disetujui oleh/tanggal). Password tidak disimpan plaintext.</p>
-  <p style="margin-top:16px"><button class="btn abu kecil" onclick="layar('login')">Keluar Panel Super Admin</button></p>
+  <p style="margin-top:16px"><button class="btn abu kecil" onclick="keluarSuper()">Keluar Panel Super Admin</button></p>
  </div>
 </section>
 
@@ -497,6 +524,16 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
   <div class="panel"><h2>Flyer unit ini</h2><div id="a-flyer"></div></div>
   <div class="panel"><h2>Informasi &amp; running text</h2><div id="a-info"></div></div>
 
+  <div class="panel"><h2>Token Verifikasi Display TV</h2>
+   <p class="editor-sub">Di TV cukup masukkan <b>token ini</b> (atau sandi user), tanpa username. Bahan display unit ini tampil otomatis dan TV mengingat loginnya.</p>
+   <div class="token-besar" id="token-saya">Memuat token...</div>
+   <div class="aksi" style="justify-content:center">
+    <button class="btn kecil" onclick="salinToken()">Salin Token</button>
+    <button class="btn kecil abu" onclick="muatTokenSaya()">Tampilkan Token</button>
+    <button class="btn kecil merah" onclick="resetTokenSaya()">Buat Ulang Token</button>
+   </div>
+   <p class="hint">Membuat ulang token membuat token lama dan sesi TV lama tidak berlaku; masukkan token baru di TV. Jaga token seperti password.</p>
+  </div>
   <div class="panel"><h2>Ganti Password</h2>
    <label>Password lama / sementara</label><input type="password" id="pw-lama">
    <label>Password baru</label><input type="password" id="pw-baru">
@@ -550,6 +587,7 @@ let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, 
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'',url:''};
+let tokenDisplaySaya='';
 
 function toast(pesan){const t=$('toast');t.textContent=pesan;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
 async function api(body){
@@ -563,7 +601,7 @@ async function apiGet(action){
  const j=await r.json(); if(!j.ok)throw new Error(j.error||'Gagal membaca server'); return j;
 }
 function layar(nama){
- ['login','daftar','menunggu','superlogin','superadmin','display','admin'].forEach(id=>$(id).classList.toggle('hidden',id!==nama));
+ ['displaytv','login','daftar','menunggu','superlogin','superadmin','display','admin'].forEach(id=>$(id).classList.toggle('hidden',id!==nama));
  document.body.style.background=(nama==='admin')?'#f4efe3':'#052e21';
  if(nama==='login')renderAkun();
  if(nama==='superadmin')muatSuper();
@@ -630,7 +668,7 @@ async function masuk(){
  try{
   if(backendVersi>=3){
    const j=await api({action:'login',username:u,password:p});
-   sesi={username:u,token:j.token,legacy:false};akunAktif=normalAkun(j.akun);data=j.data;
+   sesi={username:u,token:j.token,legacy:false};akunAktif=normalAkun(j.akun);data=j.data;tokenDisplaySaya=j.tokenDisplay||'';
   }else{
    if(u!=='fisip')throw new Error('Backend multi-akun belum aktif. Akun selain FISIP bisa login sesudah Code.gs resmi di-deploy ulang.');
    await api({action:'login',token:p});
@@ -639,12 +677,64 @@ async function masuk(){
    akunAktif=normalAkun({username:'fisip',unit:'Fakultas Ilmu Sosial dan Ilmu Pemerintahan',header:j.data.setting.nama,warna:'#0a7a4b',status:'Disetujui',aktif:true});
    data=j.data; data.items.forEach(it=>{if(it.aktif===undefined)it.aktif=true;if(!it.tanggal)it.tanggal=new Date().toISOString().slice(0,10);});
   }
-  $('password').value='';idx=0;simpanSesi();pesanLogin('','ok');tampilDisplay();mulaiRefresh();
+  $('password').value='';idx=0;simpanSesi();pesanLogin('','ok');mulaiRefresh();tampilAdmin();
  }catch(e){
   if(/Menunggu Persetujuan/i.test(e.message)){terakhirDaftar={username:u,unit:u,pj:'-',kontak:'-',header:u.toUpperCase(),warna:'#0a7a4b'};layar('menunggu');return;}
   pesanLogin(esc(e.message),'tolak');
  }
 }
+
+function pesanDisplay(html,kelas){$('display-pesan').innerHTML=html?`<div class="pesan ${kelas}">${html}</div>`:'';}
+async function masukDisplay(){
+ const kode=$('kode-tv').value.trim();
+ if(!kode){pesanDisplay('Masukkan sandi user atau Token Verifikasi Display akun Anda.','tolak');return;}
+ pesanDisplay('Memeriksa sandi / token...','tunggu');
+ try{
+  if(backendVersi>=5){
+   const j=await api({action:'display_login',kode});
+   sesi={username:j.akun.username,token:j.token,legacy:false};
+   akunAktif=normalAkun(j.akun);data=j.data;tokenDisplaySaya='';
+  }else{
+   // Backend lama: hanya sandi akun FISIP yang bisa, sampai Code.gs v5 di-deploy.
+   await api({action:'login',token:kode});
+   const j=await apiGet('load');
+   sesi={username:'fisip',token:'',legacy:true};passwordLegacyMemori=kode;
+   akunAktif=normalAkun({username:'fisip',unit:'Fakultas Ilmu Sosial dan Ilmu Pemerintahan',header:j.data.setting.nama,warna:'#0a7a4b',status:'Disetujui',aktif:true});
+   data=j.data;data.items.forEach(it=>{if(it.aktif===undefined)it.aktif=true;if(!it.tanggal)it.tanggal=new Date().toISOString().slice(0,10);});
+  }
+  $('kode-tv').value='';idx=0;simpanSesi();pesanDisplay('','ok');tampilDisplay();mulaiRefresh();
+ }catch(e){pesanDisplay(esc(e.message),'tolak');}
+}
+function gambarTokenSaya(){
+ const el=$('token-saya');if(!el)return;
+ el.textContent=tokenDisplaySaya||'Tekan Tampilkan Token';
+}
+async function muatTokenSaya(){
+ if(!sesi||!sesi.token){alert('Login akun unit dari browser dulu untuk melihat token.');return;}
+ try{const j=await api({action:'my_token',token:sesi.token});tokenDisplaySaya=j.tokenDisplay||'';gambarTokenSaya();}
+ catch(e){alert(e.message);}
+}
+async function salinToken(){
+ if(!tokenDisplaySaya)await muatTokenSaya();
+ if(!tokenDisplaySaya)return;
+ try{await navigator.clipboard.writeText(tokenDisplaySaya);toast('Token Verifikasi disalin');}
+ catch(e){prompt('Salin Token Verifikasi Display:',tokenDisplaySaya);}
+}
+async function resetTokenSaya(){
+ if(!confirm('Buat ulang Token Verifikasi Display? Token lama dan sesi TV lama tidak berlaku lagi; TV harus memasukkan token baru.'))return;
+ try{const j=await api({action:'my_token_reset',token:sesi.token});
+  tokenDisplaySaya=j.tokenDisplay||'';if(j.token)sesi.token=j.token;
+  simpanSesi();gambarTokenSaya();toast(j.pesan||'Token baru dibuat');
+ }catch(e){alert(e.message);}
+}
+async function resetTokenSuper(username){
+ if(!confirm('Buat ulang Token Verifikasi Display akun '+username+'? Token lama dan sesi TV akun itu tidak berlaku lagi.'))return;
+ try{const j=await api({action:'super_token_reset',token:superToken,username});
+  if(j.daftarAkun)superAkun=j.daftarAkun;gambarSuper();
+  alert('Token Verifikasi baru akun '+username+':\n'+(j.tokenDisplay||''));
+ }catch(e){alert(e.message);}
+}
+
 async function daftarAkun(){
  const unit=$('d-unit').value.trim(),pj=$('d-pj').value.trim(),kontak=$('d-kontak').value.trim(),
   username=$('d-username').value.trim().toLowerCase(),password=$('d-password').value,
@@ -673,7 +763,7 @@ async function masukSuper(){
   superToken=j.token;superAkun=j.akun||[];$('super-password').value='';layar('superadmin');
  }catch(e){alert(e.message);}
 }
-function keluarSuper(){superToken='';superAkun=[];layar('login');}
+function keluarSuper(){superToken='';superAkun=[];layar('displaytv');}
 function gambarSuper(){
  const menunggu=superAkun.filter(a=>a.status==='Menunggu');
  const disetujui=superAkun.filter(a=>a.status==='Disetujui');
@@ -712,7 +802,8 @@ async function muatSuper(manual){
  superTimer=setTimeout(()=>{if(!$('superadmin').classList.contains('hidden'))muatSuper();},15000);
 }
 function aksiAkun(a){
- return `<div class="aksi">
+ return `${a.tokenDisplay?`<div style="margin:6px 0">Token Display: <span class="token-kecil">${esc(a.tokenDisplay)}</span></div>`:''}<div class="aksi">
+  ${a.status==='Disetujui'?`<button class="btn kecil abu" onclick="resetTokenSuper('${a.username}')">Buat Ulang Token</button>`:''}
   <button class="btn kecil abu" onclick="resetPassword('${a.username}')">Reset Password</button>
   <button class="btn kecil abu" onclick="editAkun('${a.username}')">Edit</button>
   ${a.username!=='fisip'?`<button class="btn kecil merah" onclick="hapusAkun('${a.username}')">Hapus</button>`:''}
@@ -848,7 +939,7 @@ function gambarGagal(img){
 }
 function flyerAktif(){return (data?data.items:[]).filter(i=>i.jenis!=='info'&&i.aktif!==false);}
 function tampilDisplay(){
- if(!sesi||!akunAktif||!data){layar('login');return;}
+ if(!sesi||!akunAktif||!data){layar('displaytv');return;}
  layar('display');renderDisplay();
 }
 function renderDisplay(){
@@ -889,7 +980,7 @@ async function refreshData(){
  if(!sesi)return;
  try{
   if(backendVersi>=3){
-   const j=await api({action:'display_load',username:sesi.username});
+   const j=await api({action:'display_load',username:sesi.username,token:sesi.token||''});
    // Pertahankan arsip Off lokal bila admin sedang membuka panel.
    if($('admin').classList.contains('hidden')){data=j.data;}
    else{data.setting=j.data.setting;}
@@ -909,7 +1000,7 @@ function fullscreenTV(){
 }
 function keluar(){
  sesi=null;akunAktif=null;data=null;passwordLegacyMemori='';clearInterval(timer);clearInterval(timerRefresh);
- simpanSesi();layar('login');cekBackend();
+ tokenDisplaySaya='';simpanSesi();layar('displaytv');cekBackend();
 }
 
 /* SIMPAN DATA UNIT */
@@ -1229,9 +1320,9 @@ async function tampilAdmin(){
  layar('admin');
  $('a-judul').textContent='Panel Admin — '+(data.setting.nama||akunAktif.header);
  $('a-sub').textContent='Login sebagai akun "'+sesi.username+'" (disetujui & aktif). Hanya arsip dan display unit ini yang tampil dan bisa diubah.';
- segarkanAdmin();cekUpdate(false);
+ segarkanAdmin();cekUpdate(false);gambarTokenSaya();
  if(backendVersi>=3&&sesi.token){
-  try{const j=await api({action:'admin_load',token:sesi.token});data=j.data;simpanSesi();segarkanAdmin();}
+  try{const j=await api({action:'admin_load',token:sesi.token});data=j.data;if(j.tokenDisplay)tokenDisplaySaya=j.tokenDisplay;gambarTokenSaya();simpanSesi();segarkanAdmin();}
   catch(e){statusSimpan('Gagal memuat arsip terbaru: '+e.message);}
  }
 }
@@ -1301,11 +1392,12 @@ jam();setInterval(jam,1000);setInterval(()=>cekUpdate(false),30*60*1000);
 const adaSesi=muatSesi();
 cekBackend().then(async()=>{
  if(adaSesi&&sesi){tampilDisplay();mulaiRefresh();refreshData();}
- else layar('login');
+ else layar('displaytv');
  const q=new URLSearchParams(location.search);
  if(q.get('layar')==='daftar')layar('daftar');
  else if(q.get('layar')==='superlogin')layar('superlogin');
  else if(q.get('layar')==='login')layar('login');
+ else if(q.get('layar')==='displaytv')layar('displaytv');
 });
 
 </script></body></html>

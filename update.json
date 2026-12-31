@@ -1,5 +1,5 @@
 {
-  "catatan": "v2.1: Panel Super Admin diperbarui otomatis, Reset Password ke email user, Edit dan Hapus akun. Backend Code.gs versi 4 perlu deploy New version, jalankan izinKirimEmail() sekali.",
+  "catatan": "v2.2: Layar Display TV cukup sandi user atau Token Verifikasi akun, tanpa username. Token tampil di Panel Admin dan Super Admin, bisa dibuat ulang. Backend Code.gs versi 5 perlu deploy New version.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
-  "versi": "2.1"
+  "versi": "2.2"
 }

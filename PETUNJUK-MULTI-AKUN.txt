@@ -57,3 +57,19 @@ UPDATE v2.1 / BACKEND v4:
 BROADCAST SUPER ADMIN:
 - Super Admin membuat pengumuman/upload bahan/generate AI di Panel Super Admin > Pengumuman & Bahan Broadcast, terkirim ke display semua user.
 - Arsip Broadcast per bulan/tanggal: On/Off, Edit, Hapus, Post Ulang. Sheet Flyer_BROADCAST dan Informasi_BROADCAST.
+
+UPDATE v2.2 / BACKEND v5 - LOGIN TV DENGAN SANDI ATAU TOKEN:
+- Layar Display TV disederhanakan: cukup masukkan sandi user ATAU Token
+  Verifikasi Display akun (format DSP-XXXX-XXXX-XXXX), tanpa username.
+  Sistem mengenali akunnya, bahan display unit tampil otomatis, TV
+  mengingat login sekali.
+- Login browser untuk input data tetap username + password. Daftar Akun
+  dan Super Admin tetap seperti sebelumnya.
+- Token Verifikasi unik per akun yang sudah disetujui. Token tampil di
+  Panel Admin akun itu dan di Panel Super Admin, bisa dibuat ulang oleh
+  user/Super Admin. Token lama dan sesi TV lama langsung tidak berlaku
+  sesudah dibuat ulang. Di sheet Akun hanya hash + salt token yang
+  disimpan, bukan token aslinya. Jaga token seperti password.
+- Token salah, akun Menunggu/Ditolak/Nonaktif ditolak masuk display.
+- Deploy backend: paste Code.gs v5, jalankan setup(), lalu Deploy
+  New version Anyone. URL /exec tetap.
