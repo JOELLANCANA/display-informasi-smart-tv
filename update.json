@@ -1,5 +1,5 @@
 {
-  "catatan": "Logo resmi UIN Ar-Raniry di header display menggantikan lingkaran teks UIN. URL endpoint Apps Script (/exec) terkunci di dalam aplikasi.",
+  "catatan": "Versi resmi Display TV Multi-Akun: daftar akun, persetujuan Super Admin, display dan Arsip Saya per unit, Generate Template/AI/Upload. Backend Code.gs versi 3 perlu di-deploy New version oleh Joel (URL /exec tetap).",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
-  "versi": "1.9"
+  "versi": "2.0"
 }

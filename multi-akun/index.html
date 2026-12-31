@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Display Informasi TV Multi-Akun — UIN Ar-Raniry</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif}
+body{background:#0b1f18;color:#fff;min-height:100vh}
+.hidden{display:none!important}
+button{cursor:pointer}
+/* LAYAR AKUN (login / daftar / menunggu / super admin) */
+.layar-akun{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:28px 20px;background:radial-gradient(1000px 600px at 50% -10%,#14532d,#0b1f18)}
+.card{background:#fff;color:#122;border-radius:26px;padding:32px;width:100%;max-width:620px;box-shadow:0 24px 60px #0008}
+.card.lebar{max-width:1020px}
+.card h1{font-size:27px}.card p{color:#567;margin:10px 0 18px;line-height:1.55}
+.tabs{display:flex;gap:8px;margin-bottom:20px;background:#eef3f0;padding:6px;border-radius:16px}
+.tabs button{flex:1;padding:12px 6px;border:0;border-radius:12px;background:transparent;font-weight:800;font-size:15px;color:#456}
+.tabs button.aktif{background:#0a7a4b;color:#fff}
+.akun{display:grid;gap:12px;margin-bottom:18px}
+.akun button{display:flex;gap:14px;align-items:center;text-align:left;padding:15px;border:2px solid #dfe8e2;border-radius:18px;background:#f7faf8;font-size:16px}
+.akun button.pilih{border-color:#0a7a4b;background:#e9f7ef}
+.dot{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+.akun small{display:block;color:#678;margin-top:2px}
+label{font-weight:700;font-size:14px;display:block}
+input,select{width:100%;padding:13px;border:2px solid #dfe8e2;border-radius:14px;font-size:16px;margin:6px 0 14px;background:#fff;color:#122}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.btn{width:100%;padding:15px;border:0;border-radius:14px;background:#0a7a4b;color:#fff;font-size:17px;font-weight:800}
+.btn.abu{background:#e7eee9;color:#234}.btn.merah{background:#b91c1c}.btn.kecil{width:auto;padding:10px 18px;font-size:14px}
+.hint{font-size:13px;color:#789;margin-top:14px;line-height:1.55}
+.pesan{border-radius:14px;padding:14px 16px;line-height:1.55;margin-bottom:16px;font-size:15px}
+.pesan.ok{background:#e9f7ef;border:1px solid #9fd8b8;color:#065f36}
+.pesan.tunggu{background:#fff7dd;border:1px solid #f0d98a;color:#6b5200}
+.pesan.tolak{background:#fdecec;border:1px solid #f3b3b3;color:#7f1d1d}
+.alur{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0;font-size:13px;font-weight:800;color:#456}
+.alur span{background:#eef3f0;border-radius:999px;padding:8px 13px}.alur span.nyala{background:#f5c542;color:#231a00}
+.ringkas{background:#f7faf8;border:2px solid #e2ece5;border-radius:18px;padding:18px;margin-bottom:18px}
+.ringkas .row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid #e6eee9}
+.ringkas .row:last-child{border-bottom:0}.ringkas small{color:#678}
+/* SUPER ADMIN */
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+.stat div{background:#f7faf8;border:2px solid #e2ece5;border-radius:18px;padding:16px}
+.stat b{font-size:30px;display:block}.stat small{color:#678;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #e6eee9;vertical-align:top}
+th{color:#567;font-size:12px;letter-spacing:.08em}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#e9f7ef;color:#0a7a4b;white-space:nowrap}
+.tag.tunggu{background:#fff3c4;color:#7a5b00}.tag.tolak{background:#fdecec;color:#b91c1c}.tag.mati{background:#e5e7eb;color:#4b5563}
+.aksi{display:flex;gap:8px;flex-wrap:wrap}
+h2.judul{font-size:19px;margin:24px 0 10px}
+/* DISPLAY */
+#display{height:100dvh;min-height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 34px}
+.brand{display:flex;gap:16px;align-items:center}.logo{width:72px;height:72px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:900;color:#0a5c39}
+.brand h1{font-size:34px;letter-spacing:.02em}.brand small{opacity:.85;letter-spacing:.22em}
+.jam{text-align:right}.jam b{font-size:42px}.jam small{display:block;opacity:.85}
+main{flex:1;min-height:0;display:grid;align-items:stretch;grid-template-columns:1fr 360px;gap:22px;padding:0 34px 22px}
+.flyer{border-radius:26px;padding:52px;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.badge{align-self:flex-start;background:#f5c542;color:#231a00;font-weight:900;padding:8px 16px;border-radius:999px;letter-spacing:.12em}
+.flyer h2{font-size:64px;line-height:1.05;margin:22px 0}.flyer p{font-size:26px;line-height:1.5;opacity:.95;max-width:800px}
+aside{border-radius:26px;padding:26px;background:#ffffff14;border:1px solid #ffffff2a}
+aside h3{letter-spacing:.18em;margin-bottom:18px}.info{background:#ffffff1c;border-left:6px solid #f5c542;border-radius:14px;padding:16px;margin-bottom:14px}
+.info b{font-size:20px}.info p{opacity:.9;line-height:1.5;margin-top:5px}
+footer{display:flex;background:#07140f}footer b{flex:none}.footer b{background:#f5c542;color:#231a00;padding:16px 22px}
+.marquee{overflow:hidden;flex:1;min-width:0;display:flex;align-items:center}.marquee div{white-space:nowrap;font-size:21px;padding-left:20px}
+.tools{position:fixed;right:18px;bottom:74px;display:flex;gap:10px}.tools button{padding:11px 18px;border-radius:999px;border:1px solid #fff6;background:#0007;color:#fff}
+/* ADMIN UNIT */
+#admin{min-height:100vh;background:#eef3f0;color:#122;padding:28px}
+#admin .wrap{max-width:980px;margin:auto}#admin h1{font-size:30px}#admin p{color:#567;margin:8px 0 20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:#fff;border-radius:20px;padding:22px}
+.panel h2{font-size:19px;margin-bottom:14px}.panel .row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #e6eee9}
+.lock{background:#fff7dd;border:1px solid #f0d98a;border-radius:14px;padding:14px;line-height:1.55}
+@media(max-width:900px){main{grid-template-columns:1fr}.grid,.duo,.stat{grid-template-columns:1fr}.flyer h2{font-size:42px}table{font-size:12px}}
+
+/* ===== REVISI DESAIN ISLAMI: MANDALA + MIHRAB + EMERALD-EMAS-KREM ===== */
+:root{--emas:#d9a441;--emas-terang:#f5c542;--krem:#fffaf0;--emerald:#065f36}
+h1,h2,.brand h1,.flyer h2{font-family:Georgia,'Times New Roman',serif}
+body{background:#07271b}
+/* Layar akun: beberapa mandala emas di sudut, tidak menutupi kartu */
+.layar-akun{position:relative;background-color:#07271b;
+ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%23d9a441%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%23d9a441%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%23d9a441%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E"),radial-gradient(1000px 620px at 50% -10%,#14663f,#07271b 70%);
+ background-repeat:no-repeat;background-size:620px,520px,340px,cover;
+ background-position:-230px -230px,right -190px bottom -210px,right 6% top -170px,center}
+.card{position:relative;overflow:hidden;background:linear-gradient(180deg,#fffdf6,var(--krem));
+ border:2px solid var(--emas);border-radius:120px 120px 28px 28px;
+ box-shadow:0 0 0 6px #d9a44133,0 24px 60px #000a}
+.card::before{content:"";position:absolute;inset:10px;border:1.5px solid #d9a44188;
+ border-radius:112px 112px 22px 22px;pointer-events:none}
+.card::after{content:"";position:absolute;width:280px;height:280px;right:-110px;top:-110px;
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%230a7a4b%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;opacity:.14;pointer-events:none}
+.card>*{position:relative;z-index:1}
+.card h1{color:var(--emerald);text-align:center}
+.card h1::after{content:"✦ ✦ ✦";display:block;color:var(--emas);font-size:15px;letter-spacing:.7em;margin-top:8px}
+.card>p{text-align:center}
+.tabs{background:#f3ead2;border:1px solid #e3cf9a}
+.tabs button.aktif{background:linear-gradient(135deg,#0a7a4b,#065f36);box-shadow:inset 0 0 0 1.5px var(--emas-terang)}
+.akun button{background:#fffdf6;border-color:#e3cf9a;border-radius:70px 18px 18px 70px}
+.akun button.pilih{border-color:var(--emas);background:#fdf3d7;box-shadow:0 0 0 3px #d9a44133}
+.dot{border:2.5px solid var(--emas-terang);box-shadow:0 0 0 3px #d9a44144}
+input,select{border-color:#e3cf9a;background:#fffdf6}
+input:focus,select:focus{outline:2px solid var(--emas);border-color:var(--emas)}
+.btn{background:linear-gradient(135deg,#0a7a4b,#065f36);border:1.5px solid var(--emas-terang);
+ box-shadow:0 8px 20px #065f3640}
+.alur span{background:#f3ead2;border:1px solid #e3cf9a}
+.alur span.nyala{background:linear-gradient(135deg,var(--emas-terang),var(--emas))}
+.ringkas,.stat div{background:#fffdf6;border-color:#e3cf9a}
+.stat b{color:var(--emerald);font-family:Georgia,serif}
+th{color:#8a6d1f}td,th{border-bottom-color:#eee0ba}
+.tag{background:#fdf3d7;color:#7a5b00;border:1px solid #e3cf9a}
+/* DISPLAY TV: mandala sudut + lengkung mihrab, aksen unit tetap */
+#display{position:relative}
+#display::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%23d9a441%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%23d9a441%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%23d9a441%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E");
+ background-repeat:no-repeat;background-size:560px,460px,300px;
+ background-position:-220px -240px,right -180px top -200px,right 24% bottom -170px}
+#display header,#display main,#display footer{position:relative;z-index:1}
+header{border-bottom:3px double #f5c54299}
+.logo{background:radial-gradient(circle,#fffdf6,#f3ead2);border:3px solid var(--emas-terang);
+ box-shadow:0 0 0 4px #d9a44155,0 0 0 7px #ffffff22;color:var(--emerald)}
+.brand small{color:#f5c542}
+.jam b{font-family:Georgia,serif;color:#fff7dd}
+.flyer{position:relative;overflow:hidden;border:2.5px solid #f5c542aa;
+ border-radius:170px 170px 28px 28px;box-shadow:inset 0 0 0 8px #ffffff14,0 18px 44px #0006}
+.flyer::after{content:"";position:absolute;width:420px;height:420px;right:-150px;bottom:-170px;
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%23d9a441%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23f5c542%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23f5c542%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;opacity:.35;pointer-events:none}
+.flyer>*{position:relative;z-index:1}
+.badge{background:linear-gradient(135deg,var(--emas-terang),var(--emas));border:1px solid #fff3c4}
+aside{background:#07271bcc;border:2px solid #f5c54277;border-radius:90px 90px 26px 26px}
+aside h3{color:var(--emas-terang);text-align:center}
+.info{background:#fffaf014;border-left-color:var(--emas-terang);border-radius:40px 14px 14px 40px}
+footer{border-top:3px double var(--emas-terang)}
+footer b{background:linear-gradient(135deg,var(--emas-terang),var(--emas));color:#231a00;padding:16px 24px;letter-spacing:.14em}
+.tools button{border-color:#f5c54288;background:#07271bd9}
+/* ADMIN UNIT: krem + mandala samar + panel lengkung */
+#admin{background-color:#f7f0dc;
+ background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%230a7a4b%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%230a7a4b%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E");
+ background-repeat:no-repeat;background-size:560px,440px;
+ background-position:-220px -220px,right -180px bottom -180px}
+#admin h1{color:var(--emerald);text-align:center}
+#admin h1::after{content:"✦ ✦ ✦";display:block;color:var(--emas);font-size:14px;letter-spacing:.7em;margin-top:6px}
+#admin p{text-align:center}
+#admin h1,#admin .wrap>p{position:relative;z-index:1;text-shadow:0 2px 0 #f7f0dc,0 0 14px #f7f0dc,0 0 28px #f7f0dc}
+.panel{position:relative;overflow:hidden;background:linear-gradient(180deg,#fffdf6,var(--krem));
+ border:2px solid #e3cf9a;border-radius:70px 70px 20px 20px;box-shadow:0 12px 30px #7a5b0018}
+.panel::after{content:"";position:absolute;width:190px;height:190px;right:-75px;top:-75px;
+ background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20400%20400%27%20fill%3D%27none%27%20stroke%3D%27%230a7a4b%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27192%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27180%27%20stroke-dasharray%3D%274%207%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%280.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2822.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2845.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2867.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%2890.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28112.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28135.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28157.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28180.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28202.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28225.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28247.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28270.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28292.5%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28315.0%20200%20200%29%27%2F%3E%3Cpath%20d%3D%27M200%2018%20Q228%2078%20200%20122%20Q172%2078%20200%2018%20Z%27%20transform%3D%27rotate%28337.5%20200%20200%29%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C52.0%20239.8%2C103.9%20304.7%2C95.3%20296.1%2C160.2%20348.0%2C200.0%20296.1%2C239.8%20304.7%2C304.7%20239.8%2C296.1%20200.0%2C348.0%20160.2%2C296.1%2095.3%2C304.7%20103.9%2C239.8%2052.0%2C200.0%20103.9%2C160.2%2095.3%2C95.3%20160.2%2C103.9%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27118%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%27104%27%20stroke-dasharray%3D%273%206%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27116.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27284.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27259.4%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200.0%27%20cy%3D%27284.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27259.4%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27116.0%27%20cy%3D%27200.0%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%2717%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27140.6%27%20cy%3D%27140.6%27%20r%3D%275%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3Cpolygon%20points%3D%27200.0%2C134.0%20216.8%2C159.3%20246.7%2C153.3%20240.7%2C183.2%20266.0%2C200.0%20240.7%2C216.8%20246.7%2C246.7%20216.8%2C240.7%20200.0%2C266.0%20183.2%2C240.7%20153.3%2C246.7%20159.3%2C216.8%20134.0%2C200.0%20159.3%2C183.2%20153.3%2C153.3%20183.2%2C159.3%27%20stroke%3D%27%23c9972f%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2734%27%2F%3E%3Ccircle%20cx%3D%27200%27%20cy%3D%27200%27%20r%3D%2712%27%20fill%3D%27%23c9972f%27%20stroke%3D%27none%27%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;opacity:.12;pointer-events:none}
+.panel>*{position:relative;z-index:1}
+.panel h2{color:var(--emerald);text-align:center}
+.panel .row{border-bottom-color:#eee0ba}
+.lock{background:#fdf3d7;border-color:#e3cf9a}
+
+/* ===== REVISI PROFESIONAL / PREMIUM ===== */
+:root{--emas:#c9a24b;--emas-terang:#e8c877;--krem:#fbf7ec;--emerald:#064e33;--tinta:#17251e;--muted:#5d6f65;--garis:#e6dcc0}
+*{font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif}
+body{background:#052e21;color:var(--tinta)}
+h1,h2,.brand h1,.flyer h2,.jam b,.stat b{font-family:Georgia,'Times New Roman',serif;font-weight:700}
+/* layar akun: mandala dilembutkan lapisan emerald */
+.layar-akun{padding:44px 22px;align-items:center}
+.layar-akun::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(3,38,26,.62),rgba(3,38,26,.82));pointer-events:none}
+.card{z-index:1;max-width:600px;padding:46px 48px 40px;border:1px solid #d8c58c;border-radius:72px 72px 24px 24px;
+ background:linear-gradient(180deg,#fffef9,#fbf7ec);box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 0 5px rgba(201,162,75,.14)}
+.card.lebar{max-width:1080px;border-radius:56px 56px 24px 24px}
+.card::before{inset:9px;border:1px solid rgba(201,162,75,.45);border-radius:64px 64px 18px 18px}
+.card::after{opacity:.055}
+.card h1{font-size:31px;line-height:1.2;letter-spacing:.01em;color:var(--emerald);text-align:center}
+.card h1::after{content:"◆";display:block;color:var(--emas);font-size:11px;letter-spacing:0;margin-top:12px}
+.card>p{text-align:center;color:var(--muted);font-size:15.5px;line-height:1.65;margin:12px auto 24px;max-width:520px}
+.card.lebar>p{max-width:760px}
+.tabs{gap:6px;padding:5px;border-radius:999px;background:#f1ead6;border:1px solid var(--garis);margin-bottom:26px}
+.tabs button{padding:11px 8px;border-radius:999px;font-size:14.5px;font-weight:700;color:#6b5d33;letter-spacing:.01em}
+.tabs button.aktif{background:linear-gradient(135deg,#0a6b45,#064e33);color:#fff;box-shadow:inset 0 0 0 1px rgba(232,200,119,.8),0 6px 14px rgba(6,78,51,.25)}
+.akun{gap:11px;margin-bottom:22px}
+.akun button{padding:14px 18px;border:1px solid var(--garis);border-radius:18px;background:#fffef9;transition:.18s}
+.akun button:hover{border-color:#cdb877;transform:translateY(-1px)}
+.akun button.pilih{border-color:var(--emas);background:#fbf3da;box-shadow:0 0 0 3px rgba(201,162,75,.18)}
+.akun b{font-size:16.5px;letter-spacing:.01em;color:var(--tinta)}
+.akun small{color:var(--muted);font-size:13px;margin-top:4px}
+.dot{width:48px;height:48px;font-size:15px;border:2px solid var(--emas-terang);box-shadow:0 0 0 3px rgba(201,162,75,.16)}
+label{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#43564b;margin-bottom:2px}
+input,select{padding:13px 15px;border:1px solid #d9cfae;border-radius:12px;background:#fff;font-size:15.5px;margin:6px 0 16px}
+input:focus,select:focus{outline:none;border-color:var(--emas);box-shadow:0 0 0 3px rgba(201,162,75,.22)}
+.btn{padding:15px;border-radius:12px;font-size:16px;font-weight:700;letter-spacing:.02em;border:1px solid rgba(232,200,119,.85);
+ background:linear-gradient(135deg,#0a6b45,#064e33);box-shadow:0 10px 22px rgba(6,78,51,.28)}
+.btn.abu{background:#f1ead6;color:#43564b;border-color:var(--garis);box-shadow:none}
+.btn.merah{background:linear-gradient(135deg,#b42318,#8f1d14)}
+.btn.kecil{padding:9px 16px;font-size:13.5px;border-radius:10px}
+.hint{font-size:13px;color:#7a8a80;line-height:1.65;margin-top:16px;text-align:center}
+.pesan{border-radius:12px;padding:13px 16px;font-size:14.5px}
+.alur{justify-content:center;font-size:12.5px;margin:4px 0 22px}
+.alur span{padding:7px 13px;background:#f6f0dc;border:1px solid var(--garis);color:#6b5d33}
+.ringkas,.stat div{background:#fffef9;border:1px solid var(--garis);border-radius:16px}
+.stat{gap:14px}.stat div{padding:18px;border-top:3px solid var(--emas)}
+.stat b{font-size:32px;color:var(--emerald)}.stat small{letter-spacing:.08em;font-size:11.5px;color:var(--muted)}
+h2.judul{font-size:20px;color:var(--emerald);margin:28px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--garis)}
+table{font-size:14px}th{background:#f6f0dc;color:#6b5d33;padding:11px 12px}
+td{padding:13px 12px}td,th{border-bottom:1px solid #efe6cd}
+.tag{font-size:11px;letter-spacing:.05em;padding:4px 10px;background:#fbf3da;border:1px solid #e0cf9c;color:#7a5b00}
+/* DISPLAY TV premium */
+#display{color:#fff}#display::before{opacity:.16}.flyer h2{color:#fff}.info b{color:#fff}
+header{padding:26px 44px 20px;border-bottom:1px solid rgba(232,200,119,.55);background:linear-gradient(180deg,rgba(0,0,0,.22),transparent)}
+.brand{gap:18px}
+.logo{width:78px;height:78px;overflow:hidden;background:#fff;border:2px solid var(--emas-terang);box-shadow:0 0 0 4px rgba(201,162,75,.25),0 10px 24px rgba(0,0,0,.3)}
+.logo img{width:100%;height:100%;object-fit:cover;display:block}
+.brand h1{font-size:34px;letter-spacing:.035em;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.brand small{display:block;margin-top:5px;font-size:13px;font-weight:700;letter-spacing:.34em;color:var(--emas-terang)}
+.jam b{font-size:46px;letter-spacing:.02em;color:#fff;font-variant-numeric:tabular-nums}
+.jam small{margin-top:3px;font-size:15px;color:rgba(255,255,255,.88)}
+main{grid-template-columns:1fr 384px;gap:26px;padding:26px 44px}
+.flyer{padding:64px 68px;border:1px solid rgba(232,200,119,.75);border-radius:128px 128px 26px 26px;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 0 0 10px rgba(0,0,0,.06),0 24px 54px rgba(0,0,0,.32)}
+.flyer::after{opacity:.14}
+.badge{font-size:14px;letter-spacing:.24em;padding:9px 18px;background:linear-gradient(135deg,#e8c877,#c9a24b);color:#2a2005;border:1px solid #f7e7bb}
+.flyer h2{font-size:70px;line-height:1.08;letter-spacing:.005em;margin:28px 0 20px;text-shadow:0 3px 16px rgba(0,0,0,.3)}
+.flyer p{font-size:27px;line-height:1.55;color:rgba(255,255,255,.94);max-width:820px}
+aside{border-radius:96px 96px 26px 26px;padding:34px 30px;background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,.2));
+ border:1px solid rgba(232,200,119,.5);box-shadow:0 24px 54px rgba(0,0,0,.28)}
+aside h3{text-align:center;font-size:17px;letter-spacing:.34em;color:var(--emas-terang);margin-bottom:24px}
+.info{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-left:4px solid var(--emas-terang);
+ border-radius:14px;padding:18px 20px;margin-bottom:16px}
+.info b{font-size:21px}.info p{font-size:16.5px;line-height:1.55;color:rgba(255,255,255,.9)}
+footer{background:#041f15;border-top:1px solid rgba(232,200,119,.6)}
+footer b{background:linear-gradient(135deg,#e8c877,#c9a24b);color:#2a2005;letter-spacing:.18em;padding:17px 26px}
+.marquee div{font-size:21px;color:#fff}
+.tools{right:26px;bottom:82px}
+.tools button{padding:11px 20px;font-size:14px;font-weight:700;background:rgba(4,31,21,.72);border:1px solid rgba(232,200,119,.65);color:#f7e7bb;backdrop-filter:blur(4px)}
+/* ADMIN UNIT premium */
+#admin{background:linear-gradient(160deg,#f7f1de,#efe8d2);padding:40px 28px}
+#admin .wrap{max-width:1040px}
+#admin h1{font-size:32px;color:var(--emerald)}
+#admin p{color:var(--muted);line-height:1.6;margin:10px 0 26px}
+.grid{gap:20px}
+.panel{border:1px solid var(--garis);border-radius:72px 72px 20px 20px;padding:30px 28px 24px;background:#fffef9;
+ box-shadow:0 16px 36px rgba(90,74,28,.1)}
+.panel h2{font-size:20px;color:var(--emerald);text-align:center;padding-bottom:12px;margin-bottom:8px;border-bottom:1px solid var(--garis)}
+.panel .row{padding:14px 2px;border-bottom:1px solid #efe6cd}
+.panel small{color:var(--muted);line-height:1.55}
+.lock{background:#fbf3da;border:1px solid #e0cf9c;border-radius:14px;color:#5d4d1c}
+@media(max-width:900px){.card{padding:38px 26px 32px;border-radius:56px 56px 22px 22px}main{padding:18px}.flyer{padding:44px 34px}.flyer h2{font-size:44px}header{padding:20px}}
+
+/* EDITOR FLYER: GENERATE GAMBAR / UPLOAD SENDIRI */
+.editor{grid-column:1/-1}
+.editor-sub{text-align:center;color:var(--muted);line-height:1.6;margin:-2px auto 20px;max-width:820px}
+.editor label{color:#43564b;font-size:13px;letter-spacing:.04em}
+.editor textarea{width:100%;padding:13px;border:2px solid #e3cf9a;border-radius:14px;font-size:16px;margin:6px 0 14px;background:#fffdf6;color:#122;resize:vertical;min-height:74px}
+.source-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin:8px 0 18px}
+@media(max-width:1100px){.source-grid{grid-template-columns:1fr}}
+.arsip{grid-column:1/-1}.arsip-item{display:flex;gap:16px;align-items:center;padding:16px 4px;border-bottom:1px solid #efe6cd}
+.arsip-item img{width:150px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid var(--garis);flex:none}
+.arsip-item .isi{flex:1;min-width:0}.arsip-item small{color:var(--muted);line-height:1.55}
+.arsip-aksi{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn.onoff{background:#e7f4ec;color:#065f46;border:1.5px solid #7fc8a4}.btn.onoff.mati{background:#f3e8e8;color:#8a2b2b;border-color:#d9a3a3}
+.tag.mati{background:#f3e8e8;color:#8a2b2b}
+.arsip-bulan{border:1.5px solid var(--garis);border-radius:42px 42px 18px 18px;margin:18px 0;padding:6px 22px 10px;background:linear-gradient(180deg,#fffef9,#fbf6e7)}
+.arsip-bulan summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 2px 12px;color:var(--emerald);font-family:Georgia,serif;font-size:22px;font-weight:700}
+.arsip-bulan summary::-webkit-details-marker{display:none}
+.arsip-bulan summary .jumlah{font-family:inherit;font-size:12px;letter-spacing:.14em;color:#8a6d1f;background:#fbf3da;border:1px solid #e0cf9c;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.arsip-bulan summary .panah{color:var(--emas);font-size:18px;transition:.2s}
+.arsip-bulan[open ] summary .panah{transform:rotate(180deg)}
+.arsip-tanggal{display:inline-block;margin-top:6px;color:#8a6d1f;font-weight:800;font-size:13px;letter-spacing:.03em}
+@media(max-width:900px){.arsip-item{flex-wrap:wrap}.arsip-aksi{justify-content:flex-start}}
+.choice{display:block;border:2px solid var(--garis);border-radius:64px 64px 18px 18px;padding:26px 24px 22px;background:linear-gradient(180deg,#fffef9,#fbf3da);cursor:pointer;transition:.2s}
+.choice.aktif{border-color:var(--emas);box-shadow:0 0 0 4px rgba(217,164,65,.18),0 16px 34px rgba(90,74,28,.12)}
+.choice-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.choice-head input{width:auto;margin:4px 0 0;accent-color:#0a7a4b;transform:scale(1.25)}
+.choice-head b{font-family:Georgia,serif;font-size:21px;color:var(--emerald);display:block;text-transform:none;letter-spacing:0}
+.choice-head small{color:var(--muted);line-height:1.55;display:block;margin-top:4px;text-transform:none;letter-spacing:0;font-weight:400}
+.upload-box{display:block;border:2px dashed #cbb26a;border-radius:16px;padding:18px;text-align:center;background:#fffdf6;color:#6b5d33;line-height:1.55}
+.upload-box input{margin:10px 0 0}
+.upload-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;border:1px solid var(--garis);display:none;margin-top:12px}
+.gen-status{text-transform:none;letter-spacing:0;font-weight:400;min-height:24px;color:#6b5d33;font-size:14px;line-height:1.55;margin-top:12px;text-align:center}
+.gen-results{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:6px 0 20px}
+.gen-card{border:2px solid var(--garis);border-radius:18px;overflow:hidden;background:#fff;cursor:pointer;padding:0;text-align:left}
+.gen-card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.gen-card span{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;font-weight:800;color:var(--emerald)}
+.gen-card.terpilih{border-color:var(--emas);box-shadow:0 0 0 4px rgba(217,164,65,.22)}
+.preview-label{text-align:center;letter-spacing:.22em;font-size:12px;font-weight:900;color:#8a6d1f;margin:4px 0 10px}
+.preview-flyer{position:relative;aspect-ratio:16/9;border-radius:96px 96px 22px 22px;overflow:hidden;border:2px solid var(--emas);background:linear-gradient(140deg,#0a7a4b,#063d27);box-shadow:0 22px 48px rgba(6,78,51,.22)}
+.preview-flyer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.preview-overlay{position:absolute;inset:auto 0 0 0;padding:54px 42px 30px;background:linear-gradient(transparent,rgba(3,25,17,.88));color:#fff}
+.preview-overlay .badge{font-size:11px}
+.preview-overlay h3{font-family:Georgia,serif;font-size:42px;line-height:1.12;margin:14px 0 8px;text-shadow:0 3px 14px rgba(0,0,0,.4)}
+.preview-overlay p{color:rgba(255,255,255,.94);line-height:1.55;font-size:17px;margin:0;text-align:left}
+.editor-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.editor-actions .btn{width:auto;padding:14px 26px}
+.thumb-flyer{width:118px;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:1px solid var(--garis);flex:none}
+@media(max-width:900px){.source-grid,.gen-results{grid-template-columns:1fr}.preview-overlay h3{font-size:30px}.preview-flyer{border-radius:56px 56px 18px 18px}}
+
+/* VERSI RESMI MULTI-AKUN */
+html,body{height:100%}#display{height:100vh;height:100dvh}
+.update-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:50;background:#fffdf6;color:#17251e;border:2px solid var(--emas);border-radius:20px;padding:18px 22px;box-shadow:0 24px 60px #0009;display:flex;gap:18px;align-items:center;max-width:min(920px,92vw)}
+.update-banner b{font-family:Georgia,serif;color:var(--emerald);font-size:20px}.update-banner p{color:#5d6f65;margin-top:4px;line-height:1.5}
+.update-banner .btn{width:auto;white-space:nowrap}.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,80px);z-index:60;background:#052e21;color:#f7e7bb;border:1px solid var(--emas);padding:13px 22px;border-radius:999px;font-weight:700;transition:.25s;box-shadow:0 16px 40px #0008}
+.toast.show{transform:translate(-50%,0)}
+.flyer img.full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.flyer .overlay{position:absolute;inset:auto 0 0 0;padding:90px 68px 54px;background:linear-gradient(transparent,rgba(3,25,17,.9))}
+.flyer .overlay h2{margin:16px 0 10px}.flyer .overlay p{white-space:pre-line}
+.flyer p{white-space:pre-line}.info p{white-space:pre-line}
+.dots{position:absolute;right:34px;bottom:86px;display:flex;gap:8px;z-index:3}.dots span{width:11px;height:11px;border-radius:50%;background:#fff7;border:1px solid #f5c542}.dots span.on{background:#f5c542}
+.progress{position:absolute;left:0;bottom:0;height:5px;background:#f5c542;width:0;z-index:3}
+.marquee div{animation:ticker var(--durasi-ticker,28s) linear infinite}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.admin-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:22px 0}
+.admin-actions .btn{width:auto;padding:13px 24px}
+.status-simpan{text-align:center;color:#5d6f65;font-weight:700;margin:14px 0}
+textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12px;background:#fff;font-size:15.5px;margin:6px 0 16px;resize:vertical}
+.check{display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;margin:8px 0 16px}
+.check input{width:auto;margin:0;transform:scale(1.25);accent-color:#0a7a4b}
+</style></head><body>
+
+<!-- LOGIN -->
+<section id="login" class="layar-akun">
+ <div class="card">
+  <h1>Display TV Multi-Akun</h1>
+  <p>Setiap user/unit <b>mendaftar akun terlebih dahulu</b>, lalu <b>disetujui Super Admin</b>. Hanya akun yang sudah disetujui dan aktif yang bisa login dan menampilkan display-nya.</p>
+  <div class="tabs">
+    <button class="aktif" onclick="layar('login')">Login</button>
+    <button onclick="layar('daftar')">Daftar Akun</button>
+    <button onclick="layar('superlogin')">Super Admin</button>
+  </div>
+  <div id="login-pesan"></div><div id="backend-pesan"></div>
+  <p style="margin-bottom:10px"><b>Akun yang sudah disetujui &amp; aktif:</b></p>
+  <div class="akun" id="daftar-akun"></div>
+  <div class="duo">
+    <div><label>Username</label><input id="username" placeholder="mis. fisip" autocomplete="username"></div>
+    <div><label>Password</label><input type="password" id="password" placeholder="Password akun" autocomplete="current-password"></div>
+  </div>
+  <button class="btn" onclick="masuk()">Masuk ke Display Unit</button>
+  <p class="hint">Belum punya akun? Tekan <b>Daftar Akun</b>. Akun baru berstatus <b>Menunggu Persetujuan</b> dan belum bisa login sebelum disetujui Super Admin.<br>
+  Password tersimpan sebagai hash di backend, bukan teks asli. TV mengingat akun yang login.</p>
+ </div>
+</section>
+
+<!-- DAFTAR AKUN -->
+<section id="daftar" class="layar-akun hidden">
+ <div class="card">
+  <h1>Pendaftaran Akun Unit</h1>
+  <p>Isi data unit Anda. Setelah terkirim, akun berstatus <b>Menunggu Persetujuan</b> Super Admin dan <b>belum bisa login</b>.</p>
+  <div class="tabs">
+    <button onclick="layar('login')">Login</button>
+    <button class="aktif" onclick="layar('daftar')">Daftar Akun</button>
+    <button onclick="layar('superlogin')">Super Admin</button>
+  </div>
+  <div class="alur"><span class="nyala">1. Daftar</span>➜<span>2. Menunggu Persetujuan</span>➜<span>3. Disetujui Super Admin</span>➜<span>4. Bisa Login</span></div>
+  <label>Nama unit / fakultas / lembaga</label>
+  <input id="d-unit" placeholder="mis. Fakultas Syariah dan Hukum">
+  <div class="duo">
+    <div><label>Nama penanggung jawab</label><input id="d-pj" placeholder="Nama lengkap"></div>
+    <div><label>Email / No. HP aktif</label><input id="d-kontak" placeholder="email@ar-raniry.ac.id / 08xx"></div>
+  </div>
+  <div class="duo">
+    <div><label>Username (untuk login)</label><input id="d-username" placeholder="mis. fsh"></div>
+    <div><label>Password</label><input type="password" id="d-password" placeholder="Buat password akun"></div>
+  </div>
+  <div class="duo">
+    <div><label>Nama tampil di header display</label><input id="d-header" placeholder="mis. FSH UIN AR-RANIRY"></div>
+    <div><label>Warna tema display</label>
+      <select id="d-warna">
+        <option value="#6d28d9">Ungu</option><option value="#0a7a4b">Hijau</option>
+        <option value="#1d4ed8">Biru</option><option value="#7c2d12">Marun</option>
+        <option value="#b45309">Emas tua</option><option value="#111827">Hitam</option>
+      </select></div>
+  </div>
+  <button class="btn" onclick="daftarAkun()">Kirim Pendaftaran</button>
+  <p class="hint">Password <b>tidak disimpan sebagai teks asli</b> — backend menyimpannya sebagai hash di sheet Akun. Super Admin memeriksa pendaftaran ini sebelum akun diaktifkan.</p>
+ </div>
+</section>
+
+<!-- MENUNGGU PERSETUJUAN -->
+<section id="menunggu" class="layar-akun hidden">
+ <div class="card">
+  <h1>Menunggu Persetujuan</h1>
+  <p>Pendaftaran akun Anda sudah terkirim dan sedang menunggu persetujuan <b>Super Admin</b>. Akun ini <b>belum bisa login</b> dan display-nya belum tampil.</p>
+  <div class="alur"><span>1. Daftar ✓</span>➜<span class="nyala">2. Menunggu Persetujuan</span>➜<span>3. Disetujui Super Admin</span>➜<span>4. Bisa Login</span></div>
+  <div class="ringkas" id="menunggu-ringkas"></div>
+  <div class="pesan tunggu">Setelah disetujui, login dengan username dan password yang Anda daftarkan. Bila ditolak, Super Admin akan menghubungi penanggung jawab unit.</div>
+  <button class="btn abu" onclick="layar('login')">Kembali ke Login</button>
+ </div>
+</section>
+
+<!-- LOGIN SUPER ADMIN -->
+<section id="superlogin" class="layar-akun hidden">
+ <div class="card">
+  <h1>Login Super Admin</h1>
+  <p>Khusus pengelola utama: menyetujui/menolak pendaftaran akun dan mengaktifkan/menonaktifkan akun unit.</p>
+  <div class="tabs">
+    <button onclick="layar('login')">Login</button>
+    <button onclick="layar('daftar')">Daftar Akun</button>
+    <button class="aktif" onclick="layar('superlogin')">Super Admin</button>
+  </div>
+  <label>Password Super Admin</label>
+  <input type="password" id="super-password" placeholder="Password Super Admin">
+  <button class="btn" onclick="masukSuper()">Masuk Panel Super Admin</button>
+  <p class="hint">Password Super Admin diatur pengelola utama di Script Properties Apps Script.</p>
+ </div>
+</section>
+
+<!-- PANEL SUPER ADMIN -->
+<section id="superadmin" class="layar-akun hidden">
+ <div class="card lebar">
+  <h1>Panel Super Admin</h1>
+  <p>Setujui pendaftaran akun unit sebelum akun tersebut bisa login. Akun yang ditolak atau dinonaktifkan tidak bisa login dan display-nya tidak tampil.</p>
+  <div class="stat" id="super-stat"></div>
+  <h2 class="judul">Pendaftaran menunggu persetujuan</h2>
+  <div id="super-pendaftar"></div>
+  <h2 class="judul">Semua akun unit</h2>
+  <div id="super-akun"></div>
+  <p class="hint">Database resmi: sheet <b>Akun</b> (username, nama unit, penanggung jawab, email/HP, nama header, warna tema, <b>status</b> Menunggu/Disetujui/Ditolak, aktif/nonaktif, hash password, tanggal daftar, disetujui oleh/tanggal). Password tidak disimpan plaintext.</p>
+  <p style="margin-top:16px"><button class="btn abu kecil" onclick="layar('login')">Keluar Panel Super Admin</button></p>
+ </div>
+</section>
+
+<!-- DISPLAY -->
+<section id="display" class="hidden">
+ <header><div class="brand"><div class="logo"><img src="data:image/jpeg;base64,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" alt="Logo UIN Ar-Raniry"></div><div><h1 id="d-nama"></h1><small id="d-sub"></small></div></div>
+ <div class="jam"><b id="jam">--:--</b><small id="tanggal"></small></div></header>
+ <main>
+  <div class="flyer" id="flyer"><div class="progress" id="progress"></div><span class="badge" id="f-badge"></span><h2 id="f-judul"></h2><p id="f-isi"></p></div>
+  <aside><h3>● INFORMASI</h3><div id="d-info"></div></aside>
+ </main>
+ <footer><b>INFO</b><div class="marquee"><div id="d-running"></div></div></footer>
+ <div class="tools"><button onclick="fullscreenTV()">Fullscreen</button><button onclick="tampilAdmin()">Admin Unit</button><button onclick="keluar()">Ganti Akun</button></div><div class="dots" id="dots"></div>
+</section>
+
+<!-- ADMIN UNIT -->
+<section id="admin" class="hidden"><div class="wrap">
+ <h1 id="a-judul"></h1><p id="a-sub"></p>
+ <div class="grid">
+  <div class="panel editor" id="editor-flyer">
+   <h2>Editor Flyer — Generate Template / Generate AI / Upload Sendiri</h2>
+   <p class="editor-sub">Setiap user membuat gambar flyer sesuai <b>tema acara</b> dan <b>judul</b>, memilih hasil yang paling cocok, lalu memakainya langsung di display unitnya.</p>
+   <div class="duo">
+    <div><label>Tema acara</label><input id="e-tema" placeholder="mis. Seminar Nasional, Wisuda, Kajian Ramadhan"></div>
+    <div><label>Gaya gambar</label><select id="e-gaya">
+      <option>Islami Mandala Elegan</option><option>Kampus Modern</option><option>Seminar Akademik</option>
+      <option>Wisuda &amp; Prestasi</option><option>Ramadhan &amp; Kajian</option><option>Literasi &amp; Buku</option>
+    </select></div>
+   </div>
+   <label>Judul flyer / acara</label>
+   <input id="e-judul" placeholder="mis. Literasi Digital untuk Kampus Berintegritas">
+   <label>Isi singkat flyer</label>
+   <textarea id="e-isi" placeholder="Tulis keterangan singkat acara yang tampil di bawah judul"></textarea>
+   <div class="source-grid">
+    <label class="choice aktif" id="choice-generate">
+     <span class="choice-head"><input type="radio" name="sumber-gambar" value="generate" checked onchange="pilihSumber('generate')">
+      <span><b>Generate Template</b><small>Desain mandala dibuat langsung di aplikasi dari tema dan judul. Gratis, tanpa kuota, bisa offline.</small></span></span>
+     <button type="button" class="btn" onclick="event.preventDefault();generateGambar()">Generate 3 Pilihan Template</button>
+     <div class="gen-status" id="gen-status">Template lokal: hasil desain profesional langsung hadir, tanpa internet.</div>
+    </label>
+    <label class="choice" id="choice-ai">
+     <span class="choice-head"><input type="radio" name="sumber-gambar" value="ai" onchange="pilihSumber('ai')">
+      <span><b>Generate Gambar AI</b><small>Ilustrasi AI Islami profesional dari tema acara dan judul, tanpa teks acak. Judul flyer tampil sebagai overlay.</small></span></span>
+     <button type="button" class="btn" id="btn-ai" onclick="event.preventDefault();generateAI()">Generate Gambar AI</button>
+     <div class="gen-status" id="ai-status">Jalur AI gratis tanpa API key (Pollinations), batas anonim 1 gambar per 45 detik per jaringan. Klik lagi untuk variasi berikutnya.</div>
+    </label>
+    <label class="choice" id="choice-upload">
+     <span class="choice-head"><input type="radio" name="sumber-gambar" value="upload" onchange="pilihSumber('upload')">
+      <span><b>Upload Sendiri</b><small>Gunakan poster/foto acara yang sudah dimiliki user. Pratinjau tampil sebelum dipakai.</small></span></span>
+     <span class="upload-box">Pilih file gambar JPG/PNG dari perangkat
+      <input type="file" id="e-upload" accept="image/*" onchange="uploadGambar(event)">
+     </span>
+     <img class="upload-thumb" id="upload-thumb" alt="Pratinjau gambar upload">
+    </label>
+   </div>
+   <div class="gen-results" id="gen-results"></div>
+   <div class="preview-label">PRATINJAU FLYER DI DISPLAY</div>
+   <div class="preview-flyer" id="preview-flyer">
+    <img id="preview-img" alt="Pratinjau gambar flyer terpilih">
+    <div class="preview-overlay"><span class="badge" id="preview-badge">TEMA ACARA</span>
+     <h3 id="preview-judul">Judul flyer Anda</h3><p id="preview-isi">Hasil generate atau upload akan tampil di sini.</p></div>
+   </div>
+   <div class="gen-status" id="editor-status"></div>
+   <div class="editor-actions">
+    <button class="btn" onclick="pakaiGambar()">Pakai Gambar Ini di Flyer</button>
+    <button class="btn abu" onclick="tampilDisplay()">Lihat di Display</button>
+   </div>
+  </div>
+  <div class="panel arsip" id="arsip-saya">
+   <h2>Arsip Saya</h2>
+   <p class="editor-sub">Arsip flyer dan informasi milik user ini saja, <b>dikelompokkan berdasarkan bulan dan tanggal</b> (terbaru di atas). Klik nama bulan untuk membuka/menutup kelompok. Atur <b>On/Off</b>, <b>Edit</b>, <b>Hapus</b>, atau <b>Post Ulang</b>.</p>
+   <div id="a-arsip"></div>
+  </div>
+  <div class="panel"><h2>Flyer unit ini</h2><div id="a-flyer"></div></div>
+  <div class="panel"><h2>Informasi &amp; running text</h2><div id="a-info"></div></div>
+
+  <div class="panel"><h2>Pengaturan Display Unit</h2>
+   <label>Nama header</label><input id="s-nama">
+   <label>Sub judul</label><input id="s-sub">
+   <div class="duo"><div><label>Warna tema</label><select id="s-warna">
+     <option value="#0a7a4b">Hijau</option><option value="#1d4ed8">Biru</option>
+     <option value="#7c2d12">Marun</option><option value="#6d28d9">Ungu</option>
+     <option value="#b45309">Emas tua</option><option value="#111827">Hitam</option></select></div>
+   <div><label>Durasi slide (detik)</label><input id="s-durasi" type="number" min="3" max="120"></div></div>
+   <label>Running text</label><textarea id="s-running"></textarea>
+   <label class="check"><input type="checkbox" id="s-panel"> Tampilkan panel informasi samping</label>
+   <button class="btn" onclick="simpanSetting()">Simpan Pengaturan</button>
+   <div class="lock" style="margin-top:16px">URL endpoint Apps Script terkunci di aplikasi dan tidak bisa diedit/dihapus dari panel ini.</div>
+  </div>
+  <div class="panel"><h2>Tambah / Edit Informasi</h2>
+   <label>Judul informasi</label><input id="i-judul" placeholder="mis. Pengumuman">
+   <label>Isi informasi</label><textarea id="i-isi" placeholder="Isi informasi panel samping"></textarea>
+   <button class="btn" onclick="simpanInfo()">Simpan Informasi</button>
+   <button class="btn abu" style="margin-top:10px" onclick="batalEditInfo()">Batal Edit</button>
+   <p class="hint">Informasi juga tampil di Arsip Saya dan bisa di-On/Off, Edit, Hapus, Post Ulang.</p>
+  </div>
+  <div class="panel"><h2>Update Aplikasi</h2>
+   <p id="update-status">Memeriksa versi aplikasi...</p>
+   <div class="admin-actions"><button class="btn abu" onclick="cekUpdate(true)">Cek Update Sekarang</button>
+   <button class="btn hidden" id="btn-update-admin" onclick="unduhUpdate()">Unduh &amp; Install</button></div>
+  </div>
+  <div class="panel"><h2>Database terpisah</h2><div class="lock" id="a-db"></div></div>
+  <div class="panel"><h2>Hak akses</h2><div class="lock">Akun ini sudah disetujui Super Admin. Admin unit hanya bisa mengubah flyer, informasi, dan running text unitnya sendiri.</div></div>
+ </div>
+ <div class="status-simpan" id="status-simpan"></div><div class="admin-actions"><button class="btn" onclick="tampilDisplay()">Kembali ke Display</button><button class="btn abu" onclick="keluar()">Keluar / Ganti Akun</button></div>
+</div></section>
+
+
+<div class="update-banner hidden" id="update-banner">
+ <div><b id="update-judul">Versi baru tersedia</b><p id="update-isi"></p></div>
+ <button class="btn" onclick="unduhUpdate()">Unduh &amp; Install</button>
+ <button class="btn abu" onclick="tundaUpdate()">Nanti</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* Display Informasi TV Multi-Akun - versi resmi.
+   Endpoint Apps Script TERKUNCI: tidak bisa diedit/dihapus dari aplikasi. */
+const ENDPOINT_BAWAAN='https://script.google.com/macros/s/AKfycbyUjUyGDzalQTkr6hQwDOXcxFTMFpzsq2KkM195JdNLmM5omzZ5swU6kHCT7Dgs4jIy3A/exec';
+const URL_UPDATE_JSON='https://raw.githubusercontent.com/JOELLANCAMA/display-informasi-smart-tv/main/update.json';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
+let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
+let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
+let infoUpdate={versi:'',url:''};
+
+function toast(pesan){const t=$('toast');t.textContent=pesan;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+async function api(body){
+ const r=await fetch(ENDPOINT_BAWAAN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+ const j=await r.json();
+ if(!j.ok)throw new Error(j.error||'Permintaan ke server gagal');
+ return j;
+}
+async function apiGet(action){
+ const r=await fetch(ENDPOINT_BAWAAN+'?action='+encodeURIComponent(action)+'&t='+Date.now(),{cache:'no-store'});
+ const j=await r.json(); if(!j.ok)throw new Error(j.error||'Gagal membaca server'); return j;
+}
+function layar(nama){
+ ['login','daftar','menunggu','superlogin','superadmin','display','admin'].forEach(id=>$(id).classList.toggle('hidden',id!==nama));
+ document.body.style.background=(nama==='admin')?'#f4efe3':'#052e21';
+ if(nama==='login')renderAkun();
+ if(nama==='superadmin')renderSuper();
+ if(nama==='menunggu')renderMenunggu();
+ if(window.AndroidTV&&AndroidTV.setModeAdmin)AndroidTV.setModeAdmin(nama!=='display');
+ window.scrollTo(0,0);
+}
+function warnaGelap(hex){
+ const n=parseInt(String(hex||'#0a7a4b').slice(1),16);
+ if(isNaN(n))return '#063d27';
+ const f=v=>Math.round(v*.45).toString(16).padStart(2,'0');
+ return '#'+f((n>>16)&255)+f((n>>8)&255)+f(n&255);
+}
+function normalAkun(a){
+ if(!a)return null;
+ return {username:a.username,unit:a.unit||a.header||a.username,header:a.header||a.unit||a.username,
+  nama:a.header||a.unit||a.username,sub:'DISPLAY INFORMASI '+(a.unit||a.username).toUpperCase(),
+  warna:a.warna||'#0a7a4b',gelap:warnaGelap(a.warna),badge:'SELAMAT DATANG',
+  status:a.status||'Disetujui',aktif:a.aktif!==false,pj:a.pj||'',kontak:a.kontak||''};
+}
+function simpanSesi(){
+ if(sesi)localStorage.setItem('displayTV_multi_sesi',JSON.stringify({username:sesi.username,token:sesi.token||'',legacy:!!sesi.legacy,akun:akunAktif,data:data}));
+ else localStorage.removeItem('displayTV_multi_sesi');
+}
+function muatSesi(){
+ try{const s=JSON.parse(localStorage.getItem('displayTV_multi_sesi')||'null');
+  if(s&&s.username&&s.akun&&s.data){sesi={username:s.username,token:s.token||'',legacy:!!s.legacy};akunAktif=normalAkun(s.akun);data=s.data;terpilih=s.username;return true;}
+ }catch(e){}
+ return false;
+}
+async function cekBackend(){
+ try{
+  const h=await apiGet('health'); backendVersi=Number(h.versi)||0;
+  if(backendVersi>=3){
+   const j=await api({action:'accounts'}); akunPublik=(j.akun||[]).map(normalAkun);
+   $('backend-pesan').innerHTML='';
+  }else{
+   akunPublik=[normalAkun({username:'fisip',unit:'Fakultas Ilmu Sosial dan Ilmu Pemerintahan',header:'UIN Ar-Raniry Banda Aceh',warna:'#0a7a4b',status:'Disetujui',aktif:true})];
+   $('backend-pesan').innerHTML='<div class="pesan tunggu">Backend multi-akun belum aktif. Display FISIP tetap jalan; pendaftaran akun baru dan Super Admin aktif sesudah Code.gs resmi di-deploy ulang (New version, URL tetap).</div>';
+  }
+ }catch(e){
+  backendVersi=0;
+  akunPublik=[normalAkun({username:'fisip',unit:'Fakultas Ilmu Sosial dan Ilmu Pemerintahan',header:'UIN Ar-Raniry Banda Aceh',warna:'#0a7a4b',status:'Disetujui',aktif:true})];
+  $('backend-pesan').innerHTML='<div class="pesan tolak">Server belum terhubung: '+esc(e.message)+'. Data terakhir di perangkat tetap tampil bila ada.</div>';
+ }
+ if(!akunPublik.some(a=>a.username===terpilih)&&akunPublik.length)terpilih=akunPublik[0].username;
+ renderAkun(); cekUpdate(false);
+}
+function renderAkun(){
+ if(!$('daftar-akun'))return;
+ $('daftar-akun').innerHTML=akunPublik.length?akunPublik.map(a=>
+  `<button class="${a.username===terpilih?'pilih':''}" onclick="pilihAkun('${a.username}')">
+   <span class="dot" style="background:${a.warna}">${esc((a.unit||a.username).split(' ')[0].slice(0,2).toUpperCase())}</span>
+   <span><b>${esc(a.header)}</b><small>${esc(a.unit)} • Username: ${a.username} • <span class="tag">DISETUJUI • AKTIF</span></small></span></button>`).join('')
+  :'<div class="pesan tunggu">Belum ada akun aktif yang disetujui. Silakan daftar akun.</div>';
+}
+function pilihAkun(k){terpilih=k;$('username').value=k;renderAkun();}
+function pesanLogin(html,kelas){$('login-pesan').innerHTML=html?`<div class="pesan ${kelas}">${html}</div>`:'';}
+async function masuk(){
+ const u=($('username').value.trim().toLowerCase()||terpilih);
+ const p=$('password').value;
+ if(!u||!p){pesanLogin('Isi username dan password akun.','tolak');return;}
+ pesanLogin('Memeriksa akun...','tunggu');
+ try{
+  if(backendVersi>=3){
+   const j=await api({action:'login',username:u,password:p});
+   sesi={username:u,token:j.token,legacy:false};akunAktif=normalAkun(j.akun);data=j.data;
+  }else{
+   if(u!=='fisip')throw new Error('Backend multi-akun belum aktif. Akun selain FISIP bisa login sesudah Code.gs resmi di-deploy ulang.');
+   await api({action:'login',token:p});
+   const j=await apiGet('load');
+   sesi={username:'fisip',token:'',legacy:true};passwordLegacyMemori=p;
+   akunAktif=normalAkun({username:'fisip',unit:'Fakultas Ilmu Sosial dan Ilmu Pemerintahan',header:j.data.setting.nama,warna:'#0a7a4b',status:'Disetujui',aktif:true});
+   data=j.data; data.items.forEach(it=>{if(it.aktif===undefined)it.aktif=true;if(!it.tanggal)it.tanggal=new Date().toISOString().slice(0,10);});
+  }
+  $('password').value='';idx=0;simpanSesi();pesanLogin('','ok');tampilDisplay();mulaiRefresh();
+ }catch(e){
+  if(/Menunggu Persetujuan/i.test(e.message)){terakhirDaftar={username:u,unit:u,pj:'-',kontak:'-',header:u.toUpperCase(),warna:'#0a7a4b'};layar('menunggu');return;}
+  pesanLogin(esc(e.message),'tolak');
+ }
+}
+async function daftarAkun(){
+ const unit=$('d-unit').value.trim(),pj=$('d-pj').value.trim(),kontak=$('d-kontak').value.trim(),
+  username=$('d-username').value.trim().toLowerCase(),password=$('d-password').value,
+  header=$('d-header').value.trim()||unit.toUpperCase(),warna=$('d-warna').value;
+ if(!unit||!pj||!kontak||!username||!password){alert('Lengkapi nama unit, penanggung jawab, email/HP, username, dan password.');return;}
+ if(backendVersi<3){alert('Pendaftaran aktif sesudah Code.gs resmi multi-akun di-deploy ulang oleh pengelola.');return;}
+ try{
+  const j=await api({action:'register',unit,pj,kontak,username,password,header,warna});
+  terakhirDaftar={username,unit,pj,kontak,header,warna,status:'Menunggu'};
+  $('d-password').value='';layar('menunggu');
+ }catch(e){alert(e.message);}
+}
+function renderMenunggu(){
+ const d=terakhirDaftar;if(!d)return;
+ $('menunggu-ringkas').innerHTML=
+  `<div class="row"><small>Nama unit</small><b>${esc(d.unit)}</b></div>
+   <div class="row"><small>Username</small><b>${esc(d.username)}</b></div>
+   <div class="row"><small>Penanggung jawab</small><b>${esc(d.pj)}</b></div>
+   <div class="row"><small>Email / HP</small><b>${esc(d.kontak)}</b></div>
+   <div class="row"><small>Status akun</small><span class="tag tunggu">MENUNGGU PERSETUJUAN</span></div>`;
+}
+async function masukSuper(){
+ if(backendVersi<3){alert('Panel Super Admin aktif sesudah Code.gs resmi multi-akun di-deploy ulang.');return;}
+ try{
+  const j=await api({action:'super_login',password:$('super-password').value});
+  superToken=j.token;superAkun=j.akun||[];$('super-password').value='';layar('superadmin');
+ }catch(e){alert(e.message);}
+}
+function keluarSuper(){superToken='';superAkun=[];layar('login');}
+function renderSuper(){
+ const menunggu=superAkun.filter(a=>a.status==='Menunggu');
+ const disetujui=superAkun.filter(a=>a.status==='Disetujui');
+ $('super-stat').innerHTML=
+  `<div><b>${menunggu.length}</b><small>MENUNGGU PERSETUJUAN</small></div>
+   <div><b>${disetujui.length}</b><small>AKUN DISETUJUI</small></div>
+   <div><b>${disetujui.filter(a=>a.aktif).length}</b><small>AKUN AKTIF</small></div>
+   <div><b>${superAkun.filter(a=>a.status==='Ditolak').length}</b><small>PENDAFTARAN DITOLAK</small></div>`;
+ $('super-pendaftar').innerHTML=menunggu.length?`<table><tr><th>Unit / Username</th><th>Penanggung jawab</th><th>Header &amp; tema</th><th>Status</th><th>Aksi Super Admin</th></tr>`+
+  menunggu.map(d=>`<tr><td><b>${esc(d.unit)}</b><br><small>username: ${esc(d.username)} • daftar ${esc(d.tanggalDaftar||'')}</small></td>
+   <td>${esc(d.pj)}<br><small>${esc(d.kontak)}</small></td>
+   <td>${esc(d.header)}<br><span class="dot" style="width:22px;height:22px;background:${esc(d.warna)};display:inline-grid;vertical-align:middle"></span></td>
+   <td><span class="tag tunggu">MENUNGGU</span></td>
+   <td><div class="aksi"><button class="btn kecil" onclick="setujui('${d.username}')">Setujui</button>
+   <button class="btn kecil merah" onclick="tolak('${d.username}')">Tolak</button></div></td></tr>`).join('')+'</table>'
+  :'<div class="pesan ok">Tidak ada pendaftaran yang menunggu persetujuan.</div>';
+ $('super-akun').innerHTML=`<table><tr><th>Akun unit</th><th>Penanggung jawab</th><th>Status persetujuan</th><th>Aktif?</th><th>Aksi</th></tr>`+
+  superAkun.filter(a=>a.status!=='Menunggu').map(a=>`<tr><td><b>${esc(a.header)}</b><br><small>${esc(a.unit)} • username: ${esc(a.username)}</small></td>
+   <td>${esc(a.pj)}<br><small>${esc(a.kontak)}</small></td>
+   <td>${a.status==='Disetujui'?'<span class="tag">DISETUJUI</span>':'<span class="tag tolak">DITOLAK</span>'}</td>
+   <td>${a.aktif?'<span class="tag">AKTIF</span>':'<span class="tag mati">NONAKTIF</span>'}</td>
+   <td>${a.status==='Disetujui'?`<button class="btn kecil ${a.aktif?'merah':'abu'}" onclick="toggleAktif('${a.username}',${!a.aktif})">${a.aktif?'Nonaktifkan':'Aktifkan'}</button>`:''}</td></tr>`).join('')+'</table>';
+}
+async function setujui(username){
+ try{const j=await api({action:'super_decide',token:superToken,username,keputusan:'Setujui'});superAkun=j.akun;renderSuper();cekBackend();toast('Akun '+username+' disetujui');}
+ catch(e){alert(e.message);}
+}
+async function tolak(username){
+ if(!confirm('Tolak pendaftaran akun '+username+'?'))return;
+ try{const j=await api({action:'super_decide',token:superToken,username,keputusan:'Tolak'});superAkun=j.akun;renderSuper();toast('Pendaftaran ditolak');}
+ catch(e){alert(e.message);}
+}
+async function toggleAktif(username,aktif){
+ try{const j=await api({action:'super_toggle',token:superToken,username,aktif});superAkun=j.akun;renderSuper();cekBackend();}
+ catch(e){alert(e.message);}
+}
+
+/* DISPLAY */
+function kandidatGambar(url){
+ const asli=String(url||'').trim();if(!asli||asli.indexOf('data:')===0)return asli?[asli]:[];
+ const m=asli.match(/drive\.google\.com\/file\/d\/([\w-]+)/)||asli.match(/[?&]id=([\w-]+)/)||asli.match(/googleusercontent\.com\/d\/([\w-]+)/);
+ if(!m)return[asli];
+ return ['https://lh3.googleusercontent.com/d/'+m[1]+'=w1920','https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1920',asli];
+}
+function gambarGagal(img){
+ const sisa=(img.dataset.cadangan||'').split('|').filter(Boolean);
+ if(sisa.length){img.dataset.cadangan=sisa.slice(1).join('|');img.src=sisa[0];return;}
+ img.style.display='none';
+}
+function flyerAktif(){return (data?data.items:[]).filter(i=>i.jenis!=='info'&&i.aktif!==false);}
+function tampilDisplay(){
+ if(!sesi||!akunAktif||!data){layar('login');return;}
+ layar('display');renderDisplay();
+}
+function renderDisplay(){
+ if(!data||!akunAktif)return;
+ const s=data.setting||{},warna=s.warna||akunAktif.warna,gelap=s.gelap||warnaGelap(warna);
+ document.body.style.background=`linear-gradient(135deg,${gelap},${warna})`;
+ $('display').style.background=`linear-gradient(135deg,${gelap},${warna})`;
+ $('d-nama').textContent=s.nama||akunAktif.header;
+ $('d-sub').textContent=(s.sub||akunAktif.sub||'DISPLAY INFORMASI').toUpperCase();
+ document.title='Display Informasi — '+(s.nama||akunAktif.header);
+ const infos=data.items.filter(i=>i.jenis==='info'&&i.aktif!==false);
+ document.querySelector('#display aside').style.display=s.panel===false?'none':'';
+ document.querySelector('#display main').style.gridTemplateColumns=s.panel===false?'1fr':'';
+ $('d-info').innerHTML=infos.length?infos.map(i=>`<div class="info"><b>${esc(i.judul)}</b><p>${esc(i.isi)}</p></div>`).join('')
+  :'<div class="info"><b>Informasi</b><p>Belum ada informasi aktif.</p></div>';
+ const run=$('d-running'),teks=(s.running||'').trim();
+ run.textContent=teks?teks+'   •   '+teks:'';
+ run.style.setProperty('--durasi-ticker',Math.max(14,teks.length/4.2)+'s');
+ putarFlyer(true);
+}
+function putarFlyer(ulang){
+ const list=flyerAktif(),s=data.setting||{},warna=s.warna||akunAktif.warna,gelap=s.gelap||warnaGelap(warna);
+ const f=list.length?list[idx%list.length]:{judul:'Belum ada flyer aktif',isi:'Aktifkan flyer dari Arsip Saya di Panel Admin unit.',gambar:''};
+ const kandidat=kandidatGambar(f.gambar);
+ $('flyer').style.background=`linear-gradient(140deg,${warna},${gelap})`;
+ $('flyer').innerHTML='<div class="progress" id="progress"></div>'+
+  (kandidat.length?`<img class="full" src="${esc(kandidat[0])}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:'')+
+  `<div class="${kandidat.length?'overlay':''}"><span class="badge">${esc((f.label||s.badge||akunAktif.badge||'INFORMASI').toUpperCase().slice(0,42))}</span><h2>${esc(f.judul)}</h2><p>${esc(f.isi)}</p></div>`;
+ $('dots').innerHTML=list.map((_,i)=>`<span class="${i===(idx%Math.max(1,list.length))?'on':''}"></span>`).join('');
+ clearInterval(timer);
+ const durasi=Math.max(3,Number(s.durasi)||8)*1000;
+ const bar=$('progress');
+ if(bar){bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition=`width ${durasi}ms linear`;bar.style.width='100%';});}
+ if(list.length>1)timer=setInterval(()=>{idx=(idx+1)%list.length;putarFlyer();},durasi);
+}
+function geserFlyer(arah){const n=flyerAktif().length;if(!n)return;idx=((idx+arah)%n+n)%n;putarFlyer();}
+async function refreshData(){
+ if(!sesi)return;
+ try{
+  if(backendVersi>=3){
+   const j=await api({action:'display_load',username:sesi.username});
+   // Pertahankan arsip Off lokal bila admin sedang membuka panel.
+   if($('admin').classList.contains('hidden')){data=j.data;}
+   else{data.setting=j.data.setting;}
+   akunAktif=normalAkun(j.akun);simpanSesi();
+  }else if(sesi.username==='fisip'){
+   const j=await apiGet('load');
+   if($('admin').classList.contains('hidden')){data=j.data;data.items.forEach(it=>{if(it.aktif===undefined)it.aktif=true;});}
+  }
+  if(!$('display').classList.contains('hidden'))renderDisplay();
+  gabungInfoUpdate(data&&data.setting?data.setting.versi_apk:'',data&&data.setting?data.setting.url_apk:'');
+ }catch(e){/* data terakhir tetap tampil */}
+}
+function mulaiRefresh(){clearInterval(timerRefresh);timerRefresh=setInterval(refreshData,30000);}
+function fullscreenTV(){
+ try{if(window.AndroidTV&&AndroidTV.fullscreen){AndroidTV.fullscreen();return;}}catch(e){}
+ const el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen();
+}
+function keluar(){
+ sesi=null;akunAktif=null;data=null;passwordLegacyMemori='';clearInterval(timer);clearInterval(timerRefresh);
+ simpanSesi();layar('login');cekBackend();
+}
+
+/* SIMPAN DATA UNIT */
+function statusSimpan(pesan){const el=$('status-simpan');if(el)el.textContent=pesan;}
+function jadwalSimpan(){
+ simpanSesi();statusSimpan('Menyimpan ke Spreadsheet...');
+ clearTimeout(timerSimpan);timerSimpan=setTimeout(simpanKeServer,900);
+}
+async function simpanKeServer(){
+ if(!sesi||!data)return;
+ try{
+  let j;
+  if(backendVersi>=3&&sesi.token)j=await api({action:'save',token:sesi.token,data});
+  else if(sesi.legacy&&passwordLegacyMemori)j=await api({action:'save',token:passwordLegacyMemori,data});
+  else throw new Error('Sesi admin berakhir. Login lagi untuk menyimpan.');
+  statusSimpan('Tersimpan di Spreadsheet unit ini • '+new Date().toLocaleTimeString('id-ID'));
+  // Muat ulang arsip resmi (gambar AI/upload sudah menjadi URL Drive lh3).
+  if(backendVersi>=3&&sesi.token){const r=await api({action:'admin_load',token:sesi.token});data=r.data;simpanSesi();segarkanAdmin();}
+ }catch(e){
+  statusSimpan('Belum tersimpan ke Spreadsheet: '+e.message+' Perubahan aman di perangkat ini.');
+  toast('Belum tersimpan: '+e.message);
+ }
+}
+
+/* EDITOR FLYER */
+let sumberGambar='generate',hasilGenerate=[],gambarTerpilih='',labelGambar='',hasilJenis='generate';
+function pilihSumber(sumber){
+ sumberGambar=sumber;
+ document.querySelectorAll('input[name="sumber-gambar"]').forEach(r=>r.checked=r.value===sumber);
+ $('choice-generate').classList.toggle('aktif',sumber==='generate');
+ $('choice-ai').classList.toggle('aktif',sumber==='ai');
+ $('choice-upload').classList.toggle('aktif',sumber==='upload');
+ if(sumber==='upload'&&$('upload-thumb').src&&$('upload-thumb').style.display==='block'){
+  gambarTerpilih=$('upload-thumb').src;labelGambar='Upload Sendiri';}
+ perbaruiPreview();
+}
+function teksBungkus(ctx,teks,x,y,lebar,tinggiBaris,maksBaris){
+ const kata=String(teks||'').split(/\s+/).filter(Boolean);let baris='',n=0;
+ for(const k of kata){const uji=baris?baris+' '+k:k;
+  if(ctx.measureText(uji).width>lebar&&baris){ctx.fillText(baris,x,y+n*tinggiBaris);n++;baris=k;if(n>=maksBaris)return y+n*tinggiBaris;}
+  else baris=uji;}
+ if(baris&&n<maksBaris){ctx.fillText(baris,x,y+n*tinggiBaris);n++;}
+ return y+n*tinggiBaris;
+}
+function gambarMandala(ctx,x,y,r,warna,alpha){
+ ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=warna;ctx.lineWidth=2;
+ [1,.92,.58,.48].forEach((k,i)=>{ctx.beginPath();ctx.setLineDash(i%2?[4,7]:[]);ctx.arc(x,y,r*k,0,Math.PI*2);ctx.stroke();});
+ ctx.setLineDash([]);
+ for(let i=0;i<16;i++){const a=i*Math.PI/8;ctx.save();ctx.translate(x,y);ctx.rotate(a);
+  ctx.beginPath();ctx.moveTo(0,-r*.96);ctx.quadraticCurveTo(r*.13,-r*.68,0,-r*.42);ctx.quadraticCurveTo(-r*.13,-r*.68,0,-r*.96);ctx.stroke();ctx.restore();}
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.arc(x+Math.cos(a)*r*.72,y+Math.sin(a)*r*.72,r*.075,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.fillStyle=warna;ctx.arc(x+Math.cos(a)*r*.72,y+Math.sin(a)*r*.72,4,0,Math.PI*2);ctx.fill();}
+ ctx.beginPath();ctx.arc(x,y,r*.16,0,Math.PI*2);ctx.stroke();ctx.restore();
+}
+function motifAcara(ctx,tema,gaya,x,y,warna){
+ const t=(tema+' '+gaya).toLowerCase();ctx.save();ctx.strokeStyle=warna;ctx.fillStyle=warna;ctx.lineWidth=7;ctx.lineCap='round';ctx.lineJoin='round';
+ if(/wisuda|prestasi|kelulusan/.test(t)){
+  ctx.beginPath();ctx.moveTo(x-130,y-40);ctx.lineTo(x,y-105);ctx.lineTo(x+130,y-40);ctx.lineTo(x,y+25);ctx.closePath();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-75,y-5);ctx.quadraticCurveTo(x,y+75,x+75,y-5);ctx.lineTo(x+75,y+55);ctx.quadraticCurveTo(x,y+115,x-75,y+55);ctx.closePath();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+130,y-40);ctx.lineTo(x+130,y+55);ctx.stroke();ctx.beginPath();ctx.arc(x+130,y+78,16,0,Math.PI*2);ctx.fill();
+ }else if(/seminar|workshop|kuliah|konferensi|pelatihan/.test(t)){
+  ctx.strokeRect(x-118,y-112,236,158);
+  ctx.beginPath();ctx.moveTo(x-82,y-58);ctx.lineTo(x+62,y-58);ctx.moveTo(x-82,y-14);ctx.lineTo(x+82,y-14);ctx.moveTo(x-82,y+28);ctx.lineTo(x+28,y+28);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x,y+46);ctx.lineTo(x,y+96);ctx.moveTo(x-68,y+126);ctx.lineTo(x+68,y+126);ctx.stroke();
+ }else if(/ramadhan|kajian|dakwah|masjid|idul/.test(t)){
+  ctx.beginPath();ctx.arc(x-15,y-35,92,.65,5.65);ctx.stroke();
+  ctx.beginPath();ctx.arc(x+28,y-58,76,.75,5.55);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-105,y+105);ctx.lineTo(x-105,y+35);ctx.quadraticCurveTo(x,y-45,x+105,y+35);ctx.lineTo(x+105,y+105);ctx.closePath();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x,y-118);ctx.lineTo(x,y-72);ctx.stroke();ctx.beginPath();ctx.arc(x,y-132,13,0,Math.PI*2);ctx.fill();
+ }else if(/lomba|kompetisi|juara|festival/.test(t)){
+  ctx.beginPath();ctx.moveTo(x-82,y-105);ctx.lineTo(x+82,y-105);ctx.lineTo(x+68,y+5);ctx.quadraticCurveTo(x,y+62,x-68,y+5);ctx.closePath();ctx.stroke();
+  ctx.beginPath();ctx.arc(x-105,y-55,42,Math.PI*.55,Math.PI*1.55);ctx.stroke();ctx.beginPath();ctx.arc(x+105,y-55,42,-Math.PI*.55,Math.PI*.45);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x,y+48);ctx.lineTo(x,y+92);ctx.moveTo(x-62,y+122);ctx.lineTo(x+62,y+122);ctx.stroke();
+ }else if(/buku|literasi|perpustakaan|membaca/.test(t)){
+  ctx.beginPath();ctx.moveTo(x,y-82);ctx.quadraticCurveTo(x-70,y-118,x-132,y-92);ctx.lineTo(x-132,y+82);ctx.quadraticCurveTo(x-70,y+52,x,y+88);ctx.quadraticCurveTo(x+70,y+52,x+132,y+82);ctx.lineTo(x+132,y-92);ctx.quadraticCurveTo(x+70,y-118,x,y-82);ctx.closePath();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x,y-82);ctx.lineTo(x,y+88);ctx.stroke();
+  [-42,-8,26].forEach(dy=>{ctx.beginPath();ctx.moveTo(x-98,y+dy);ctx.quadraticCurveTo(x-50,y+dy-18,x-18,y+dy);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(x+18,y+dy);ctx.quadraticCurveTo(x+50,y+dy-18,x+98,y+dy);ctx.stroke();});
+ }else{
+  gambarMandala(ctx,x,y,138,warna,.95);
+  ctx.beginPath();ctx.moveTo(x,y-58);ctx.lineTo(x+18,y-18);ctx.lineTo(x+58,y-18);ctx.lineTo(x+27,y+8);ctx.lineTo(x+38,y+50);ctx.lineTo(x,y+26);ctx.lineTo(x-38,y+50);ctx.lineTo(x-27,y+8);ctx.lineTo(x-58,y-18);ctx.lineTo(x-18,y-18);ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+}
+function buatGambarGenerate(varian){
+ const a={warna:(data&&data.setting&&data.setting.warna)||akunAktif.warna,gelap:(data&&data.setting&&data.setting.gelap)||akunAktif.gelap,nama:(data&&data.setting&&data.setting.nama)||akunAktif.header},tema=$('e-tema').value.trim()||'Acara Kampus',
+  judul=$('e-judul').value.trim()||'Judul Acara',isi=$('e-isi').value.trim()||'Informasi acara unit ini.',
+  gaya=$('e-gaya').value;
+ const c=document.createElement('canvas');c.width=1280;c.height=720;const ctx=c.getContext('2d');
+ const palet=[
+  {bg1:a.warna,bg2:a.gelap,teks:'#ffffff',sub:'rgba(255,255,255,.92)',aksen:'#f5c542'},
+  {bg1:'#fff7df',bg2:'#ead9a8',teks:'#064e33',sub:'#43564b',aksen:'#b8860b'},
+  {bg1:'#123c69',bg2:'#071f3a',teks:'#ffffff',sub:'rgba(255,255,255,.92)',aksen:'#f5c542'}][varian];
+ const grad=ctx.createLinearGradient(0,0,1280,720);grad.addColorStop(0,palet.bg1);grad.addColorStop(1,palet.bg2);
+ ctx.fillStyle=grad;ctx.fillRect(0,0,1280,720);
+ gambarMandala(ctx,1150,70,300,palet.aksen,varian===1?.32:.28);
+ gambarMandala(ctx,40,700,260,palet.aksen,varian===1?.25:.22);
+ gambarMandala(ctx,690,640,150,palet.aksen,.16);
+ ctx.strokeStyle=palet.aksen;ctx.lineWidth=3;ctx.strokeRect(34,34,1212,652);
+ ctx.beginPath();ctx.moveTo(850,650);ctx.lineTo(850,300);ctx.quadraticCurveTo(850,105,1015,105);ctx.quadraticCurveTo(1180,105,1180,300);ctx.lineTo(1180,650);ctx.stroke();
+ motifAcara(ctx,tema,gaya,1015,365,palet.aksen);
+ ctx.fillStyle=palet.aksen;ctx.font='900 25px system-ui';ctx.fillText(tema.toUpperCase().slice(0,42),88,132);
+ ctx.fillRect(88,154,92,6);
+ ctx.fillStyle=palet.teks;ctx.font='700 68px Georgia,serif';
+ const y=teksBungkus(ctx,judul,88,248,690,76,3);
+ ctx.fillStyle=palet.sub;ctx.font='400 29px system-ui';
+ teksBungkus(ctx,isi,88,y+28,650,42,3);
+ ctx.fillStyle=palet.aksen;ctx.font='800 23px system-ui';
+ ctx.fillText((a.nama||'UIN AR-RANIRY').toUpperCase(),88,632);
+ ctx.font='700 20px system-ui';ctx.fillStyle=palet.sub;ctx.fillText(gaya,88,662);
+ return c.toDataURL('image/jpeg',.92);
+}
+function generateGambar(){
+ const tema=$('e-tema').value.trim(),judul=$('e-judul').value.trim();
+ if(!tema||!judul){$('gen-status').textContent='Isi tema acara dan judul terlebih dahulu, lalu tekan Generate.';return;}
+ pilihSumber('generate');hasilJenis='generate';
+ $('gen-status').textContent='Membuat gambar dari tema "'+tema+'" dan judul "'+judul+'" ...';
+ hasilGenerate=[0,1,2].map(buatGambarGenerate);
+ $('gen-results').innerHTML=hasilGenerate.map((src,i)=>
+  `<button type="button" class="gen-card" id="gen-card-${i}" onclick="pilihHasilGenerate(${i})">
+    <img src="${src}" alt="Hasil generate pilihan ${i+1}"><span>Pilihan ${i+1}<small id="gen-tag-${i}">Pilih</small></span></button>`).join('');
+ pilihHasilGenerate(0);
+ $('gen-status').innerHTML='Gambar langsung hadir: <b>3 pilihan</b> dari tema dan judul Anda. Klik satu pilihan, lalu tekan <b>Pakai Gambar Ini di Flyer</b>.';
+}
+function pilihHasilGenerate(i){
+ gambarTerpilih=hasilGenerate[i]||'';sumberGambar=hasilJenis;
+ labelGambar=(hasilJenis==='ai'?'Generate Gambar AI':'Generate Template')+' - Pilihan '+(i+1);
+ hasilGenerate.forEach((_,n)=>{const card=$('gen-card-'+n);if(card)card.classList.toggle('terpilih',n===i);
+  const tag=$('gen-tag-'+n);if(tag)tag.textContent=n===i?'TERPILIH':'Pilih';});
+ perbaruiPreview();
+}
+let aiSeed=100,aiTerakhir=0;
+function promptAI(){
+ const tema=$('e-tema').value.trim(),judul=$('e-judul').value.trim(),gaya=$('e-gaya').value;
+ return 'Professional Islamic university event poster background, theme: '+tema+', event title concept: '+judul+
+  ', style: '+gaya+', emerald green and gold Islamic geometric mandala ornaments, elegant mihrab arch, '+
+  'modern campus atmosphere, cinematic soft light, wide 16:9 composition with calm empty space, '+
+  'no text, no words, no letters, no numbers, no watermark, no logo, no random typography';
+}
+function generateAI(){
+ const tema=$('e-tema').value.trim(),judul=$('e-judul').value.trim();
+ if(!tema||!judul){$('ai-status').textContent='Isi tema acara dan judul terlebih dahulu, lalu tekan Generate Gambar AI.';return;}
+ const tunggu=45000-(Date.now()-aiTerakhir);
+ if(aiTerakhir&&tunggu>0){$('ai-status').textContent='Batas gratis AI: tunggu '+Math.ceil(tunggu/1000)+' detik lagi untuk gambar berikutnya, atau pakai Generate Template / Upload Sendiri.';return;}
+ pilihSumber('ai');
+ const btn=$('btn-ai');btn.disabled=true;btn.textContent='AI sedang membuat gambar...';
+ $('ai-status').textContent='AI membuat ilustrasi dari tema "'+tema+'" dan judul "'+judul+'" ...';
+ if(hasilJenis!=='ai')hasilGenerate=[];hasilJenis='ai';
+ const seed=++aiSeed+Math.floor(Math.random()*900);
+ const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(promptAI())+
+  '?width=1280&height=720&seed='+seed+'&nologo=true&model=flux';
+ const img=new Image();let selesai=false;
+ const gagal=()=>{if(selesai)return;selesai=true;btn.disabled=false;btn.textContent='Generate Gambar AI';
+  $('ai-status').innerHTML='Generate AI belum berhasil (batas gratis 1 gambar/45 detik atau jaringan). Tunggu sebentar lalu coba lagi, atau pakai <b>Generate Template</b> / <b>Upload Sendiri</b>.';};
+ img.onload=()=>{if(selesai)return;selesai=true;aiTerakhir=Date.now();btn.disabled=false;btn.textContent='Generate Variasi AI Lagi';
+  hasilGenerate.push(url);if(hasilGenerate.length>3)hasilGenerate.shift();
+  $('gen-results').innerHTML=hasilGenerate.map((src,i)=>
+   `<button type="button" class="gen-card" id="gen-card-${i}" onclick="pilihHasilGenerate(${i})">
+     <img src="${src}" alt="Hasil generate AI pilihan ${i+1}"><span>AI Pilihan ${i+1}<small id="gen-tag-${i}">Pilih</small></span></button>`).join('');
+  pilihHasilGenerate(hasilGenerate.length-1);
+  $('ai-status').innerHTML='Gambar AI hadir. Klik pilihan yang paling cocok, lalu tekan <b>Pakai Gambar Ini di Flyer</b>. Hasil terpilih disimpan ke Drive saat flyer disimpan. Variasi berikutnya tunggu ±45 detik (batas gratis).';};
+ img.onerror=gagal;setTimeout(gagal,120000);img.src=url;
+}
+function uploadGambar(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const img=new Image();
+  img.onload=()=>{
+   const maks=1600,skala=Math.min(1,maks/Math.max(img.width,img.height));
+   const c=document.createElement('canvas');c.width=Math.round(img.width*skala);c.height=Math.round(img.height*skala);
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   gambarTerpilih=c.toDataURL('image/jpeg',.86);labelGambar='Upload Sendiri - '+file.name;
+   const thumb=$('upload-thumb');thumb.src=gambarTerpilih;thumb.style.display='block';
+   pilihSumber('upload');perbaruiPreview();
+   $('editor-status').textContent='Gambar upload siap: '+file.name+'. Tekan Pakai Gambar Ini di Flyer.';
+  };
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+}
+function perbaruiPreview(){
+ if(!akunAktif)return;
+ const tema=$('e-tema').value.trim()||(data.setting.badge||akunAktif.badge),
+  judul=$('e-judul').value.trim()||'Judul flyer Anda',isi=$('e-isi').value.trim()||'Hasil generate atau upload akan tampil di sini.';
+ $('preview-badge').textContent=tema.toUpperCase();$('preview-judul').textContent=judul;$('preview-isi').textContent=isi;
+ const img=$('preview-img');
+ document.querySelector('.preview-overlay').style.display=(sumberGambar==='upload'||sumberGambar==='ai')?'block':'none';
+ if(gambarTerpilih){img.src=gambarTerpilih;img.style.display='block';}
+ else{img.removeAttribute('src');img.style.display='none';}
+ $('preview-flyer').style.background=`linear-gradient(140deg,${data.setting.warna||akunAktif.warna},${data.setting.gelap||akunAktif.gelap})`;
+}
+function pakaiGambar(){
+ if(!data)return;
+ const judul=$('e-judul').value.trim(),isi=$('e-isi').value.trim()||$('e-tema').value.trim();
+ if(!judul){$('editor-status').textContent='Isi judul flyer terlebih dahulu.';return;}
+ if(!gambarTerpilih){$('editor-status').textContent='Generate gambar atau upload gambar sendiri terlebih dahulu.';return;}
+ const hariIni=new Date().toISOString().slice(0,10);
+ if(editing&&editing.jenis==='flyer'){
+  const it=data.items.find(x=>x.id===editing.id);
+  if(it){Object.assign(it,{jenis:'gambar',judul,isi,gambar:gambarTerpilih,label:labelGambar||'Gambar flyer',aktif:true,tanggal:hariIni});}
+  editing=null;
+ }else{
+  data.items.unshift({id:'flyer-'+Date.now(),jenis:'gambar',tema:'emerald',judul,isi,
+   gambar:gambarTerpilih,label:labelGambar||'Gambar flyer',aktif:true,tanggal:hariIni});
+ }
+ idx=0;segarkanAdmin();jadwalSimpan();
+ $('editor-status').innerHTML='Berhasil: flyer <b>'+esc(judul)+'</b> memakai <b>'+esc(labelGambar)+'</b>, aktif dan masuk urutan pertama display unit ini.';
+ toast('Flyer tersimpan');
+}
+
+/* ARSIP SAYA per user, kelompok bulan-tahun/tanggal */
+function tanggalItem(x){const d=new Date((x.tanggal||new Date().toISOString().slice(0,10))+'T00:00:00');return isNaN(d)?new Date():d;}
+function renderArsip(){
+ if(!data||!$('a-arsip'))return;
+ const namaBulan=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+ const semua=data.items.map((x,i)=>({...x,_i:i})).sort((a,b)=>tanggalItem(b)-tanggalItem(a)||a._i-b._i);
+ if(!semua.length){$('a-arsip').innerHTML='<p>Belum ada arsip.</p>';return;}
+ const kelompok=new Map();
+ semua.forEach(x=>{const d=tanggalItem(x),kunci=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  if(!kelompok.has(kunci))kelompok.set(kunci,{nama:namaBulan[d.getMonth()]+' '+d.getFullYear(),items:[]});
+  kelompok.get(kunci).items.push(x);});
+ const item=x=>{const d=tanggalItem(x),kandidat=kandidatGambar(x.gambar);return `<div class="arsip-item">
+  ${kandidat.length?`<img src="${esc(kandidat[0])}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:''}
+  <div class="isi"><b>${esc(x.judul)}</b> ${x.aktif!==false?'<span class="tag">ON • TAMPIL</span>':'<span class="tag mati">OFF • SEMBUNYI</span>'}
+  <span class="tag">${x.jenis==='info'?'INFORMASI':'FLYER'}</span>
+  <br><span class="arsip-tanggal">${d.getDate()} ${namaBulan[d.getMonth()]} ${d.getFullYear()}</span>
+  <br><small>${esc(x.isi)}${x.label?' • '+esc(x.label):''}</small></div>
+  <div class="arsip-aksi">
+   <button class="btn kecil onoff ${x.aktif!==false?'':'mati'}" onclick="toggleArsip('${x.id}')">${x.aktif!==false?'Off-kan':'On-kan'}</button>
+   <button class="btn kecil abu" onclick="editArsip('${x.id}')">Edit</button>
+   <button class="btn kecil" onclick="postUlang('${x.id}')">Post Ulang</button>
+   <button class="btn kecil merah" onclick="hapusArsip('${x.id}')">Hapus</button>
+  </div></div>`;};
+ $('a-arsip').innerHTML=[...kelompok.values()].map((g,gi)=>
+  `<details class="arsip-bulan" ${gi<2?'open':''}>
+    <summary><span>${g.nama}</span><span class="jumlah">${g.items.length} ARSIP</span><span class="panah">▾</span></summary>
+    ${g.items.map(item).join('')}
+   </details>`).join('');
+}
+function cariItem(id){return data.items.find(x=>x.id===id);}
+function toggleArsip(id){const it=cariItem(id);if(!it)return;it.aktif=it.aktif===false;segarkanAdmin();jadwalSimpan();}
+function editArsip(id){
+ const it=cariItem(id);if(!it)return;
+ if(it.jenis==='info'){
+  infoEditId=id;$('i-judul').value=it.judul;$('i-isi').value=it.isi;
+  $('i-judul').scrollIntoView({block:'center'});toast('Mengedit informasi: '+it.judul);return;
+ }
+ editing={id,jenis:'flyer'};
+ $('e-tema').value=it.label||'Flyer Arsip';$('e-judul').value=it.judul;$('e-isi').value=it.isi;
+ gambarTerpilih=it.gambar||'';labelGambar=it.label||'Arsip Saya';sumberGambar='upload';hasilJenis='upload';
+ pilihSumber('upload');perbaruiPreview();$('editor-flyer').scrollIntoView({block:'start'});
+ $('editor-status').innerHTML='Mengedit arsip <b>'+esc(it.judul)+'</b>. Ubah judul/isi/gambar lalu tekan <b>Pakai Gambar Ini di Flyer</b>.';
+}
+function hapusArsip(id){
+ const it=cariItem(id);if(!it)return;
+ if(!confirm('Hapus "'+it.judul+'" dari Arsip Saya?'))return;
+ data.items=data.items.filter(x=>x.id!==id);segarkanAdmin();jadwalSimpan();toast('Arsip dihapus');
+}
+function postUlang(id){
+ const i=data.items.findIndex(x=>x.id===id);if(i<0)return;
+ const it=data.items.splice(i,1)[0];
+ it.aktif=true;it.tanggal=new Date().toISOString().slice(0,10);
+ const pos=data.items.findIndex(x=>(x.jenis==='info')===(it.jenis==='info'));
+ data.items.splice(pos<0?data.items.length:pos,0,it);idx=0;
+ segarkanAdmin();jadwalSimpan();
+ $('editor-status').innerHTML='Post ulang berhasil: <b>'+esc(it.judul)+'</b> aktif lagi, tanggal hari ini, dan naik ke urutan teratas.';
+ toast('Post ulang berhasil');
+}
+function simpanInfo(){
+ const judul=$('i-judul').value.trim(),isi=$('i-isi').value.trim();
+ if(!judul){alert('Judul informasi wajib diisi.');return;}
+ const hariIni=new Date().toISOString().slice(0,10);
+ if(infoEditId){const it=cariItem(infoEditId);if(it)Object.assign(it,{judul,isi,aktif:true,tanggal:hariIni});}
+ else{
+  const pos=data.items.findIndex(x=>x.jenis==='info');
+  const item={id:'info-'+Date.now(),jenis:'info',tema:'emerald',judul,isi,gambar:'',label:'',aktif:true,tanggal:hariIni};
+  data.items.splice(pos<0?data.items.length:pos,0,item);
+ }
+ batalEditInfo();segarkanAdmin();jadwalSimpan();toast('Informasi tersimpan');
+}
+function batalEditInfo(){infoEditId=null;$('i-judul').value='';$('i-isi').value='';}
+function simpanSetting(){
+ const warna=$('s-warna').value;
+ Object.assign(data.setting,{
+  nama:$('s-nama').value.trim()||akunAktif.header,
+  sub:$('s-sub').value.trim()||'Display Informasi',
+  warna,gelap:warnaGelap(warna),
+  running:$('s-running').value.trim(),
+  durasi:Math.max(3,Math.min(120,Number($('s-durasi').value)||8)),
+  panel:$('s-panel').checked
+ });
+ akunAktif.warna=warna;akunAktif.gelap=warnaGelap(warna);akunAktif.header=data.setting.nama;
+ segarkanAdmin();jadwalSimpan();toast('Pengaturan tersimpan');
+}
+function segarkanAdmin(){
+ if(!data||!akunAktif)return;
+ renderArsip();
+ $('a-flyer').innerHTML=data.items.filter(i=>i.jenis!=='info').map(f=>{
+  const k=kandidatGambar(f.gambar);
+  return `<div class="row"><span><b>${esc(f.judul)}</b> ${f.aktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(f.isi)}${f.label?' • '+esc(f.label):''}</small></span>${k.length?`<img class="thumb-flyer" src="${esc(k[0])}" data-cadangan="${esc(k.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:''}</div>`;}).join('')||'<p>Belum ada flyer.</p>';
+ $('a-info').innerHTML=data.items.filter(i=>i.jenis==='info').map(i=>`<div class="row"><span><b>${esc(i.judul)}</b> ${i.aktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(i.isi)}</small></span></div>`).join('')
+  +`<div class="row"><span><b>Running text</b><br><small>${esc(data.setting.running)}</small></span></div>`;
+ const s=data.setting;
+ $('s-nama').value=s.nama||'';$('s-sub').value=s.sub||'';$('s-running').value=s.running||'';
+ $('s-durasi').value=s.durasi||8;$('s-panel').checked=s.panel!==false;
+ if([...$('s-warna').options].some(o=>o.value===(s.warna||akunAktif.warna)))$('s-warna').value=s.warna||akunAktif.warna;
+ $('a-db').textContent='Sheet Flyer_'+sesi.username.toUpperCase()+', Informasi_'+sesi.username.toUpperCase()+', Pengaturan_'+sesi.username.toUpperCase()+' di spreadsheet induk — terpisah dari unit lain. Endpoint Apps Script terkunci.';
+ perbaruiPreview();
+}
+async function tampilAdmin(){
+ if(!sesi||!akunAktif){layar('login');return;}
+ if(sesi.legacy&&!passwordLegacyMemori){
+  layar('login');pesanLogin('Masukkan password akun FISIP untuk membuka Panel Admin. Display tetap jalan dengan akun yang tersimpan.','tunggu');
+  $('username').value='fisip';return;
+ }
+ layar('admin');
+ $('a-judul').textContent='Panel Admin — '+(data.setting.nama||akunAktif.header);
+ $('a-sub').textContent='Login sebagai akun "'+sesi.username+'" (disetujui & aktif). Hanya arsip dan display unit ini yang tampil dan bisa diubah.';
+ segarkanAdmin();cekUpdate(false);
+ if(backendVersi>=3&&sesi.token){
+  try{const j=await api({action:'admin_load',token:sesi.token});data=j.data;simpanSesi();segarkanAdmin();}
+  catch(e){statusSimpan('Gagal memuat arsip terbaru: '+e.message);}
+ }
+}
+
+/* CEK UPDATE APK */
+function versiTerpasang(){try{if(window.AndroidTV&&AndroidTV.getVersi)return String(AndroidTV.getVersi()||'');}catch(e){}return '';}
+function bandingVersi(a,b){
+ const pa=String(a||'').replace(/^v/i,'').split('.').map(x=>parseInt(x,10)||0);
+ const pb=String(b||'').replace(/^v/i,'').split('.').map(x=>parseInt(x,10)||0);
+ for(let i=0;i<Math.max(pa.length,pb.length);i++){if((pa[i]||0)!==(pb[i]||0))return (pa[i]||0)>(pb[i]||0)?1:-1;}
+ return 0;
+}
+function tampilUpdate(){
+ const terpasang=versiTerpasang(),banner=$('update-banner'),status=$('update-status'),btn=$('btn-update-admin');
+ const tersedia=!!terpasang&&!!infoUpdate.versi&&bandingVersi(infoUpdate.versi,terpasang)>0&&!!infoUpdate.url;
+ if(status)status.textContent=!terpasang
+  ?'Versi terpasang hanya terbaca di aplikasi Android (APK).'+(infoUpdate.versi?' Versi terbaru: '+infoUpdate.versi+'.':'')
+  :tersedia?'Versi baru '+infoUpdate.versi+' tersedia (terpasang '+terpasang+'). Tekan Unduh & Install, lalu konfirmasi Install sekali di Android.'
+  :'Aplikasi sudah versi terbaru ('+terpasang+'). Pemeriksaan otomatis berjalan saat mulai dan berkala.';
+ if(btn)btn.classList.toggle('hidden',!tersedia);
+ if(!tersedia){banner.classList.add('hidden');return;}
+ const tunda=Number(localStorage.getItem('displayTV_update_tunda_'+infoUpdate.versi)||0);
+ if(Date.now()<tunda){banner.classList.add('hidden');return;}
+ $('update-judul').textContent='Versi baru tersedia: '+infoUpdate.versi;
+ $('update-isi').textContent='Aplikasi terpasang versi '+terpasang+'. Data display dan akun tidak hilang.';
+ banner.classList.remove('hidden');
+}
+function gabungInfoUpdate(versi,url){
+ versi=String(versi||'').trim();url=String(url||'').trim();if(!versi||!url)return;
+ if(!infoUpdate.versi||bandingVersi(versi,infoUpdate.versi)>0)infoUpdate={versi,url};
+ tampilUpdate();
+}
+async function cekUpdate(manual){
+ if(data&&data.setting)gabungInfoUpdate(data.setting.versi_apk,data.setting.url_apk);
+ try{const r=await fetch(URL_UPDATE_JSON+'?t='+Date.now(),{cache:'no-store'});
+  if(r.ok){const j=await r.json();gabungInfoUpdate(j.versi||j.version,j.url_apk||j.url);}}catch(e){}
+ tampilUpdate();if(manual)toast('Pemeriksaan update selesai');
+}
+function unduhUpdate(){
+ if(!infoUpdate.url){toast('URL unduh APK belum tersedia');return;}
+ try{if(window.AndroidTV&&AndroidTV.bukaUrl){AndroidTV.bukaUrl(infoUpdate.url);return;}}catch(e){}
+ window.open(infoUpdate.url,'_blank');
+}
+function tundaUpdate(){
+ if(infoUpdate.versi)localStorage.setItem('displayTV_update_tunda_'+infoUpdate.versi,String(Date.now()+24*60*60*1000));
+ $('update-banner').classList.add('hidden');toast('Pemberitahuan update ditunda 24 jam');
+}
+
+/* JAM, REMOTE, AWAL */
+function jam(){
+ const d=new Date();
+ $('jam').textContent=d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');
+ $('tanggal').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+document.addEventListener('keydown',e=>{
+ const diDisplay=!$('display').classList.contains('hidden');
+ const diAdmin=!$('admin').classList.contains('hidden');
+ if(diDisplay){
+  if(e.key==='ArrowRight')geserFlyer(1);
+  else if(e.key==='ArrowLeft')geserFlyer(-1);
+  else if(e.key==='ArrowUp'||e.key.toLowerCase()==='a')tampilAdmin();
+  else if(e.key.toLowerCase()==='f')fullscreenTV();
+ }else if(diAdmin&&(e.key==='Escape'))tampilDisplay();
+});
+['e-tema','e-judul','e-isi','e-gaya'].forEach(id=>$(id).addEventListener('input',perbaruiPreview));
+jam();setInterval(jam,1000);setInterval(()=>cekUpdate(false),30*60*1000);
+const adaSesi=muatSesi();
+cekBackend().then(async()=>{
+ if(adaSesi&&sesi){tampilDisplay();mulaiRefresh();refreshData();}
+ else layar('login');
+ const q=new URLSearchParams(location.search);
+ if(q.get('layar')==='daftar')layar('daftar');
+ else if(q.get('layar')==='superlogin')layar('superlogin');
+ else if(q.get('layar')==='login')layar('login');
+});
+
+</script></body></html>

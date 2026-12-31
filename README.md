@@ -46,3 +46,7 @@ dengan tombol **Unduh & Install**; Android tetap meminta konfirmasi Install
 sekali (update senyap hanya lewat Play Store/MDM). APK terbaru ada di folder
 Drive **FISIP DATABSMART TV**. Cara merilis versi berikutnya:
 `PETUNJUK-UPDATE-APK.txt`.
+
+
+## Multi-Akun v2.0
+Daftar akun -> Menunggu Persetujuan -> Super Admin setujui/tolak -> hanya akun Disetujui+Aktif bisa login. Tiap unit punya sheet Flyer_<UNIT>/Informasi_<UNIT>/Pengaturan_<UNIT>, Arsip Saya per bulan-tahun/tanggal (On/Off, Edit, Hapus, Post Ulang), editor Generate Template/AI/Upload. Akun FISIP pertama sudah disetujui dari data lama. Petunjuk deploy: PETUNJUK-MULTI-AKUN.txt.

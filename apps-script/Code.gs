@@ -1,57 +1,54 @@
-// Database Display Informasi Smart TV - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP).
-// Data pengumuman/informasi disimpan di spreadsheet Joel (link menyusul).
-// Cara pakai:
-//   1. Project Settings > Script Properties, tambahkan:
-//        SPREADSHEET_ID = ID spreadsheet dari link Joel
-//          (bagian di antara /d/ dan /edit pada URL spreadsheet)
-//        ADMIN_TOKEN    = token admin pilihan Joel (jangan kirim lewat chat)
-//   2. Jalankan fungsi setup() sekali > Allow. Sheet Flyer, Informasi,
-//      dan Pengaturan dibuat/dilengkapi di spreadsheet itu (tidak membuat
-//      spreadsheet baru).
-//   3. Deploy > New deployment > Web app > Execute as: Me,
-//      Who has access: Anyone. Salin URL /exec ke Panel Admin aplikasi.
-// Folder Drive "FISIP DATABSMART TV" hanya dipakai menyimpan file gambar
-// flyer hasil upload (sel spreadsheet tidak muat gambar besar); URL gambar
-// tersimpan di kolom Gambar sheet Flyer. Semua data teks ada di spreadsheet.
+// Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 3.
+// Satu spreadsheet induk, data tiap unit terpisah:
+//   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
+// Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
+// FISIP agar TV versi lama tetap menampilkan data yang sama.
+//
+// Script Properties yang dipakai:
+//   SPREADSHEET_ID       = ID spreadsheet database (sudah terpasang)
+//   ADMIN_TOKEN          = password admin FISIP lama (sudah terpasang;
+//                          saat setup() diubah menjadi hash akun fisip)
+//   SUPER_ADMIN_PASSWORD = password Super Admin pilihan Joel
+//                          (atau SUPER_ADMIN_HASH = SHA-256 hex password itu)
+//   SESSION_SECRET       = dibuat otomatis oleh setup() bila belum ada
+// Jangan kirim password/token lewat chat.
 const FOLDER_ID = '1VLg6Nw8pCqCdcIUy9z3deKa78Fz5SlhK'; // FISIP DATABSMART TV
-const SPREADSHEET_ID = ''; // boleh diisi di sini, atau lewat Script Properties (disarankan)
+const SPREADSHEET_ID = '';
 
-const HEAD_FLYER = ['ID', 'Aktif', 'Jenis', 'Tema', 'Judul', 'Isi', 'Gambar', 'Urutan'];
-const HEAD_INFO = ['ID', 'Aktif', 'Tema', 'Judul', 'Isi', 'Urutan'];
-const HEAD_SETTING = ['Kunci', 'Nilai', 'Keterangan'];
-const SETTING_AWAL = [
-  ['nama', 'UIN Ar-Raniry Banda Aceh', 'Nama instansi di layar TV'],
-  ['sub', 'Display Informasi', 'Sub judul di bawah nama instansi'],
-  ['logo', 'UIN', 'Teks logo bulat (singkatan, maks 5 huruf)'],
-  ['running', 'Selamat datang. Jaga kebersihan dan ketertiban lingkungan kampus.', 'Running text di bagian bawah layar'],
-  ['durasi', 8, 'Durasi tiap slide flyer (detik)'],
-  ['panel', 'YA', 'Tampilkan panel informasi samping: YA / TIDAK'],
-  ['versi_apk', '', 'Versi APK terbaru yang diterbitkan, contoh 1.5'],
-  ['url_apk', '', 'URL unduh APK terbaru (file di folder Drive FISIP DATABSMART TV)'],
-];
-const FLYER_AWAL = [
-  ['c1', 'YA', 'flyer', 'emerald', 'Selamat Datang', 'di UIN Ar-Raniry Banda Aceh\nKampus Islam, Rahmatan Lil Alamin', '', 1],
-  ['c2', 'YA', 'flyer', 'navy', 'Pendaftaran Admin TTE & SRIKANDI', 'Setiap unit kerja mengusulkan:\n1 Admin TTE dan 1 Admin TU Aplikasi SRIKANDI\npendaftaran-admin-tte-srikandi.vercel.app', '', 2],
-  ['c3', 'YA', 'flyer', 'marun', 'Sertifikat Bimtek SRIKANDI', 'Peserta Bimtek dapat generate dan mengunduh\nsertifikat (PDF 2 sisi / JPG) secara online.', '', 3],
-];
-const INFO_AWAL = [
-  ['c4', 'YA', 'emerald', 'Jam Layanan', 'Senin - Jumat\n08.00 - 16.30 WIB', 1],
-  ['c5', 'YA', 'emerald', 'Pengumuman', 'Surat resmi dan pengumuman terbaru tersedia pada menu Pengumuman website pendaftaran.', 2],
-  ['c6', 'YA', 'emerald', 'Tertib Administrasi', 'Gunakan E-mail Kemenag (@kemenag.go.id) untuk layanan persuratan elektronik.', 3],
-];
+const HEAD_AKUN = ['Username','Nama Unit','Penanggung Jawab','Email/HP','Nama Header','Warna Tema','Status','Aktif','PasswordHash','Salt','Tanggal Daftar','Disetujui Oleh','Tanggal Disetujui'];
+const HEAD_FLYER = ['ID','Aktif','Jenis','Tema','Judul','Isi','Gambar','Urutan','Tanggal','Label'];
+const HEAD_INFO = ['ID','Aktif','Tema','Judul','Isi','Urutan','Tanggal'];
+const HEAD_SETTING = ['Kunci','Nilai','Keterangan'];
+const HEAD_FLYER_LAMA = HEAD_FLYER.slice(0,8);
+const HEAD_INFO_LAMA = HEAD_INFO.slice(0,6);
+
+const SETTING_KET = {
+  nama:'Nama tampil di header display', sub:'Sub judul di bawah nama header',
+  logo:'Logo resmi UIN Ar-Raniry (tetap)', running:'Running text di bagian bawah layar',
+  durasi:'Durasi tiap slide flyer (detik)', panel:'Tampilkan panel informasi samping: YA / TIDAK',
+  warna:'Warna tema display unit', gelap:'Warna gelap gradasi display unit',
+  badge:'Label kecil pada flyer teks', versi_apk:'Versi APK terbaru yang diterbitkan',
+  url_apk:'URL unduh APK terbaru (file di folder Drive FISIP DATABSMART TV)'
+};
 
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) || 'health';
-    if (action === 'load') return json_({ ok: true, data: baca_(), updated: waktuUbah_() });
+    if (action === 'load') {
+      const username = usernameBersih_((e.parameter && e.parameter.akun) || '');
+      if (!username || username === 'fisip') {
+        return json_({ ok:true, data:bacaLegacy_(), akun:akunPublik_(cariAkun_('fisip') || akunFisipBawaan_()), updated:waktuUbah_() });
+      }
+      return json_({ ok:true, data:bacaUnit_(username, true), akun:akunPublik_(akunWajibAktif_(username)), updated:waktuUbah_() });
+    }
+    if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok: true, app: 'display-informasi-smart-tv', versi: 2,
-      database: 'Google Spreadsheet',
-      spreadsheetTerpasang: !!idSpreadsheet_(),
-      sheet: ['Flyer', 'Informasi', 'Pengaturan'],
+      ok:true, app:'display-informasi-smart-tv', versi:3, multiAkun:true,
+      database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
+      sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
-  } catch (err) { return json_({ ok: false, error: String(err.message || err) }); }
+  } catch (err) { return json_({ ok:false, error:String(err.message || err) }); }
 }
 
 function doPost(e) {
@@ -59,31 +56,98 @@ function doPost(e) {
   lock.waitLock(30000);
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (b.action === 'load') return json_({ ok: true, data: baca_(), updated: waktuUbah_() });
-    if (b.action === 'login') {
-      cekToken_(b);
-      return json_({ ok: true, login: true });
+    const action = String(b.action || '');
+    if (action === 'load' || action === 'display_load') {
+      const username = usernameBersih_(b.username || b.akun || 'fisip') || 'fisip';
+      if (username === 'fisip') return json_({ ok:true, data:bacaLegacy_(), akun:akunPublik_(cariAkun_('fisip') || akunFisipBawaan_()), updated:waktuUbah_() });
+      return json_({ ok:true, data:bacaUnit_(username, true), akun:akunPublik_(akunWajibAktif_(username)), updated:waktuUbah_() });
     }
-    if (b.action === 'save') {
-      cekToken_(b);
+    if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
+    if (action === 'register') return json_({ ok:true, akun:daftarAkun_(b) });
+    if (action === 'login') {
+      // Kompatibilitas versi lama: {action:'login', token:'...'}
+      if (!b.username && b.token) { cekTokenLegacy_(b); return json_({ ok:true, login:true, legacy:true }); }
+      return json_(loginAkun_(b));
+    }
+    if (action === 'admin_load') {
+      const sesi = sesiWajib_(b.token, 'user');
+      return json_({ ok:true, data:bacaUnit_(sesi.username, false), akun:akunPublik_(akunWajibAktif_(sesi.username)), updated:waktuUbah_() });
+    }
+    if (action === 'save') {
       if (!b.data || !b.data.setting || !Array.isArray(b.data.items)) throw new Error('Data display tidak valid');
-      tulis_(b.data);
-      return json_({ ok: true, tersimpan: true, updated: waktuUbah_() });
+      const sesi = sesiOpsional_(b.token);
+      if (sesi && sesi.peran === 'user') {
+        tulisUnit_(sesi.username, b.data);
+        return json_({ ok:true, tersimpan:true, username:sesi.username, updated:waktuUbah_() });
+      }
+      // Simpan versi lama (TV/admin lama akun FISIP).
+      cekTokenLegacy_(b);
+      tulisLegacy_(b.data);
+      return json_({ ok:true, tersimpan:true, username:'fisip', legacy:true, updated:waktuUbah_() });
     }
-    return json_({ ok: false, error: 'Aksi tidak dikenal' });
-  } catch (err) { return json_({ ok: false, error: String(err.message || err) }); }
+    if (action === 'super_login') return json_(loginSuper_(b));
+    if (action === 'super_list') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:daftarAkunSuper_() }); }
+    if (action === 'super_decide') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:putuskanAkun_(b) }); }
+    if (action === 'super_toggle') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:toggleAkun_(b) }); }
+    return json_({ ok:false, error:'Aksi tidak dikenal' });
+  } catch (err) { return json_({ ok:false, error:String(err.message || err) }); }
   finally { lock.releaseLock(); }
 }
 
-// Jalankan sekali dari editor Apps Script. Memakai spreadsheet Joel yang
-// ID-nya dipasang di Script Properties; TIDAK membuat spreadsheet baru.
+// Jalankan sekali sesudah paste Code.gs ini. Membuat sheet Akun dan sheet
+// per unit FISIP dari data lama, tanpa menghapus data display yang berjalan.
 function setup() {
   const ss = spreadsheet_();
-  siapkanSheet_(ss, 'Flyer', HEAD_FLYER, FLYER_AWAL, [10, 8, 10, 12, 42, 60, 42, 9]);
-  siapkanSheet_(ss, 'Informasi', HEAD_INFO, INFO_AWAL, [10, 8, 12, 34, 64, 9]);
-  siapkanSheet_(ss, 'Pengaturan', HEAD_SETTING, SETTING_AWAL, [16, 70, 52]);
-  pastikanSetting_(ss);
-  return 'Database spreadsheet siap: ' + ss.getName() + ' - sheet Flyer, Informasi, Pengaturan. URL: ' + ss.getUrl();
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('SESSION_SECRET')) {
+    props.setProperty('SESSION_SECRET', Utilities.getUuid() + Utilities.getUuid());
+  }
+  pastikanStruktur_(ss);
+  const superSiap = !!(props.getProperty('SUPER_ADMIN_PASSWORD') || props.getProperty('SUPER_ADMIN_HASH'));
+  return 'Database multi-akun siap: ' + ss.getName() +
+    ' - sheet Akun, Flyer_FISIP, Informasi_FISIP, Pengaturan_FISIP. ' +
+    (superSiap ? 'Password Super Admin sudah terpasang.' :
+      'PERINGATAN: SUPER_ADMIN_PASSWORD belum dipasang di Script Properties, Super Admin belum bisa login.') +
+    ' URL: ' + ss.getUrl();
+}
+
+function pastikanStruktur_(ss) {
+  ss = ss || spreadsheet_();
+  siapkanSheet_(ss, 'Flyer', HEAD_FLYER_LAMA, [], [10,8,10,12,42,60,42,9]);
+  siapkanSheet_(ss, 'Informasi', HEAD_INFO_LAMA, [], [10,8,12,34,64,9]);
+  siapkanSheet_(ss, 'Pengaturan', HEAD_SETTING, [], [16,70,52]);
+  siapkanSheet_(ss, 'Akun', HEAD_AKUN, [], [16,38,30,30,38,14,16,10,34,20,16,20,18]);
+  let fisip = cariAkun_('fisip');
+  if (!fisip) {
+    fisip = akunFisipBawaan_();
+    sheet_(ss, 'Akun').appendRow(barisAkun_(fisip));
+    fisip = cariAkun_('fisip');
+  }
+  // Password admin FISIP lama menjadi password akun fisip (hash saja).
+  const tokenLama = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
+  if (tokenLama && !fisip.passwordHash) {
+    fisip.salt = Utilities.getUuid();
+    fisip.passwordHash = hashPassword_(tokenLama, fisip.salt);
+    simpanAkun_(fisip);
+  }
+  pastikanSheetUnit_(ss, fisip);
+  // Migrasi data lama ke sheet FISIP hanya bila sheet unit masih kosong.
+  const shFlyer = sheet_(ss, 'Flyer_FISIP');
+  if (shFlyer.getLastRow() <= 1 && sheet_(ss, 'Flyer').getLastRow() > 1) {
+    const data = bacaLegacy_(true);
+    tulisUnit_('fisip', data, true);
+  }
+  return fisip;
+}
+
+function akunFisipBawaan_() {
+  return {
+    username:'fisip', unit:'Fakultas Ilmu Sosial dan Ilmu Pemerintahan',
+    pj:'Admin FISIP', kontak:'', header:'UIN Ar-Raniry Banda Aceh',
+    warna:'#0a7a4b', status:'Disetujui', aktif:true, passwordHash:'', salt:'',
+    tanggalDaftar:tanggalHariIni_(), disetujuiOleh:'Super Admin',
+    tanggalDisetujui:tanggalHariIni_(), baris:0
+  };
 }
 
 function idSpreadsheet_() {
@@ -91,140 +155,393 @@ function idSpreadsheet_() {
   var cocok = nilai.match(/\/d\/([a-zA-Z0-9_-]+)/);
   return cocok ? cocok[1] : nilai;
 }
-
 function spreadsheet_() {
   const id = idSpreadsheet_();
-  if (!id) throw new Error('SPREADSHEET_ID belum dipasang. Isi di Project Settings > Script Properties dengan ID dari link spreadsheet Joel.');
+  if (!id) throw new Error('SPREADSHEET_ID belum dipasang di Script Properties.');
   return SpreadsheetApp.openById(id);
 }
-
-function siapkanSheet_(ss, nama, header, awal, lebar) {
-  let sh = ss.getSheetByName(nama);
-  if (!sh) sh = ss.insertSheet(nama);
-  if (sh.getLastRow() === 0) {
-    sh.getRange(1, 1, 1, header.length).setValues([header]);
-    if (awal.length) sh.getRange(2, 1, awal.length, header.length).setValues(awal);
-  } else {
-    sh.getRange(1, 1, 1, header.length).setValues([header]);
-  }
-  sh.getRange(1, 1, 1, header.length)
-    .setFontWeight('bold').setFontColor('#ffffff').setBackground('#0b6b4f');
-  sh.setFrozenRows(1);
-  lebar.forEach(function (w, i) { sh.setColumnWidth(i + 1, w * 7); });
-  const maxRow = Math.max(sh.getLastRow(), 2);
-  sh.getRange(2, 1, maxRow - 1, header.length).setWrap(true).setVerticalAlignment('top');
-  return sh;
-}
-
-// Tambahkan baris Pengaturan yang belum ada (mis. versi_apk/url_apk pada
-// spreadsheet lama) tanpa mengubah nilai yang sudah diisi.
-function pastikanSetting_(ss) {
-  const sh = sheet_(ss, 'Pengaturan');
-  const ada = {};
-  sh.getDataRange().getValues().slice(1).forEach(function (r) {
-    const k = String(r[0] || '').trim(); if (k) ada[k] = true;
-  });
-  SETTING_AWAL.forEach(function (r) { if (!ada[r[0]]) sh.appendRow(r); });
-}
-
 function sheet_(ss, nama) {
   const sh = ss.getSheetByName(nama);
   if (!sh) throw new Error('Sheet ' + nama + ' belum ada - jalankan setup() dulu');
   return sh;
 }
-
-function aktif_(v) {
-  var nilai = String(v == null ? 'YA' : v).trim().toUpperCase();
-  var mati = ['TIDAK', 'NO', 'FALSE', '0'];
-  return mati.indexOf(nilai) === -1;
+function siapkanSheet_(ss, nama, header, awal, lebar) {
+  let sh = ss.getSheetByName(nama);
+  if (!sh) sh = ss.insertSheet(nama);
+  if (sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, header.length).setValues([header]);
+    if (awal && awal.length) sh.getRange(2, 1, awal.length, header.length).setValues(awal);
+  } else {
+    sh.getRange(1, 1, 1, header.length).setValues([header]);
+  }
+  sh.getRange(1, 1, 1, header.length).setFontWeight('bold').setFontColor('#ffffff').setBackground('#064e33');
+  sh.setFrozenRows(1);
+  (lebar || []).forEach(function (w, i) { sh.setColumnWidth(i + 1, w * 7); });
+  return sh;
+}
+function gantiIsi_(sh, kolom, baris) {
+  const lama = sh.getLastRow();
+  if (lama > 1) sh.getRange(2, 1, lama - 1, Math.max(kolom, sh.getLastColumn())).clearContent();
+  if (baris.length) sh.getRange(2, 1, baris.length, kolom).setValues(baris).setWrap(true).setVerticalAlignment('top');
 }
 
-function baca_() {
+/* ---------------- AKUN ---------------- */
+function usernameBersih_(u) {
+  return String(u || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
+}
+function kodeUnit_(username) { return usernameBersih_(username).toUpperCase(); }
+function namaSheetUnit_(jenis, username) { return jenis + '_' + kodeUnit_(username); }
+function barisAkun_(a) {
+  return [a.username, a.unit, a.pj, a.kontak, a.header, a.warna, a.status,
+    a.aktif ? 'YA' : 'TIDAK', a.passwordHash || '', a.salt || '',
+    a.tanggalDaftar || '', a.disetujuiOleh || '', a.tanggalDisetujui || ''];
+}
+function akunDariBaris_(r, i) {
+  return {
+    username:usernameBersih_(r[0]), unit:String(r[1] || ''), pj:String(r[2] || ''),
+    kontak:String(r[3] || ''), header:String(r[4] || ''), warna:String(r[5] || '#0a7a4b'),
+    status:String(r[6] || 'Menunggu'), aktif:aktif_(r[7]),
+    passwordHash:String(r[8] || ''), salt:String(r[9] || ''),
+    tanggalDaftar:tanggalTeks_(r[10]), disetujuiOleh:String(r[11] || ''),
+    tanggalDisetujui:tanggalTeks_(r[12]), baris:i + 2
+  };
+}
+function semuaAkun_() {
   const ss = spreadsheet_();
-  const setting = { nama: '', sub: '', logo: 'TV', running: '', durasi: 8, panel: true, versi_apk: '', url_apk: '' };
-  sheet_(ss, 'Pengaturan').getDataRange().getValues().slice(1).forEach(function (r) {
-    const k = String(r[0] || '').trim();
-    if (!k) return;
+  if (!ss.getSheetByName('Akun')) return [];
+  return sheet_(ss, 'Akun').getDataRange().getValues().slice(1)
+    .map(akunDariBaris_).filter(function (a) { return a.username; });
+}
+function cariAkun_(username) {
+  const u = usernameBersih_(username);
+  const daftar = semuaAkun_();
+  for (let i = 0; i < daftar.length; i++) if (daftar[i].username === u) return daftar[i];
+  return null;
+}
+function simpanAkun_(a) {
+  const sh = sheet_(spreadsheet_(), 'Akun');
+  if (a.baris > 1) sh.getRange(a.baris, 1, 1, HEAD_AKUN.length).setValues([barisAkun_(a)]);
+  else sh.appendRow(barisAkun_(a));
+}
+function akunPublik_(a) {
+  if (!a) return null;
+  return { username:a.username, unit:a.unit, header:a.header, warna:a.warna,
+    status:a.status, aktif:a.aktif };
+}
+function daftarAkunPublik_() {
+  pastikanStruktur_();
+  return semuaAkun_().filter(function (a) { return a.status === 'Disetujui' && a.aktif; })
+    .map(akunPublik_);
+}
+function daftarAkunSuper_() {
+  return semuaAkun_().map(function (a) {
+    return { username:a.username, unit:a.unit, pj:a.pj, kontak:a.kontak,
+      header:a.header, warna:a.warna, status:a.status, aktif:a.aktif,
+      tanggalDaftar:a.tanggalDaftar, disetujuiOleh:a.disetujuiOleh,
+      tanggalDisetujui:a.tanggalDisetujui };
+  });
+}
+function akunWajibAktif_(username) {
+  const a = cariAkun_(username);
+  if (!a) throw new Error('Akun belum terdaftar. Silakan daftar akun terlebih dahulu.');
+  if (a.status === 'Menunggu') throw new Error('Akun masih Menunggu Persetujuan Super Admin, belum bisa login.');
+  if (a.status === 'Ditolak') throw new Error('Pendaftaran akun ditolak Super Admin.');
+  if (a.status !== 'Disetujui') throw new Error('Akun belum disetujui Super Admin.');
+  if (!a.aktif) throw new Error('Akun sedang dinonaktifkan Super Admin.');
+  return a;
+}
+function daftarAkun_(b) {
+  pastikanStruktur_();
+  const username = usernameBersih_(b.username);
+  const unit = teksBersih_(b.unit, 120), pj = teksBersih_(b.pj, 120);
+  const kontak = teksBersih_(b.kontak, 120);
+  const header = teksBersih_(b.header, 120) || unit.toUpperCase();
+  const warna = warnaBersih_(b.warna);
+  const password = String(b.password || '');
+  if (!/^[a-z0-9_]{3,24}$/.test(username)) throw new Error('Username 3-24 karakter: huruf kecil, angka, atau garis bawah.');
+  if (username === 'superadmin' || username === 'admin') throw new Error('Username itu tidak bisa dipakai.');
+  if (!unit || !pj || !kontak) throw new Error('Lengkapi nama unit, penanggung jawab, dan email/HP.');
+  if (password.length < 6) throw new Error('Password minimal 6 karakter.');
+  if (cariAkun_(username)) throw new Error('Username sudah dipakai. Pilih username lain.');
+  const salt = Utilities.getUuid();
+  const a = { username:username, unit:unit, pj:pj, kontak:kontak, header:header,
+    warna:warna, status:'Menunggu', aktif:false,
+    passwordHash:hashPassword_(password, salt), salt:salt,
+    tanggalDaftar:tanggalHariIni_(), disetujuiOleh:'', tanggalDisetujui:'', baris:0 };
+  sheet_(spreadsheet_(), 'Akun').appendRow(barisAkun_(a));
+  return akunPublik_(a);
+}
+function loginAkun_(b) {
+  pastikanStruktur_();
+  const a = akunWajibAktif_(b.username);
+  const password = String(b.password || '');
+  let cocok = false;
+  if (a.passwordHash && a.salt) cocok = hashPassword_(password, a.salt) === a.passwordHash;
+  else if (a.username === 'fisip') {
+    const tokenLama = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
+    cocok = !!tokenLama && password === tokenLama;
+    if (cocok) { a.salt = Utilities.getUuid(); a.passwordHash = hashPassword_(password, a.salt); simpanAkun_(a); }
+  }
+  if (!cocok) throw new Error('Password salah.');
+  pastikanSheetUnit_(spreadsheet_(), a);
+  return { ok:true, login:true, token:buatSesi_(a.username, 'user'),
+    akun:akunPublik_(a), data:bacaUnit_(a.username, false) };
+}
+function loginSuper_(b) {
+  pastikanStruktur_();
+  const props = PropertiesService.getScriptProperties();
+  const password = String(b.password || '');
+  const hash = String(props.getProperty('SUPER_ADMIN_HASH') || '').trim().toLowerCase();
+  const polos = props.getProperty('SUPER_ADMIN_PASSWORD');
+  if (!hash && !polos) throw new Error('Password Super Admin belum dipasang di Script Properties (SUPER_ADMIN_PASSWORD).');
+  const cocok = hash ? sha256Hex_(password) === hash : password === polos;
+  if (!cocok) throw new Error('Password Super Admin salah.');
+  return { ok:true, login:true, token:buatSesi_('superadmin', 'super'), akun:daftarAkunSuper_() };
+}
+function putuskanAkun_(b) {
+  const a = cariAkun_(b.username);
+  if (!a) throw new Error('Akun tidak ditemukan.');
+  const keputusan = String(b.keputusan || '');
+  if (keputusan === 'Setujui' || keputusan === 'Disetujui') {
+    a.status = 'Disetujui'; a.aktif = true;
+    a.disetujuiOleh = 'Super Admin'; a.tanggalDisetujui = tanggalHariIni_();
+    simpanAkun_(a);
+    pastikanSheetUnit_(spreadsheet_(), a, true);
+  } else if (keputusan === 'Tolak' || keputusan === 'Ditolak') {
+    a.status = 'Ditolak'; a.aktif = false; simpanAkun_(a);
+  } else throw new Error('Keputusan tidak dikenal.');
+  return daftarAkunSuper_();
+}
+function toggleAkun_(b) {
+  const a = cariAkun_(b.username);
+  if (!a) throw new Error('Akun tidak ditemukan.');
+  if (a.status !== 'Disetujui') throw new Error('Hanya akun disetujui yang bisa diaktifkan/dinonaktifkan.');
+  a.aktif = b.aktif === true || String(b.aktif).toUpperCase() === 'YA';
+  simpanAkun_(a);
+  return daftarAkunSuper_();
+}
+
+/* ---------------- SESI & HASH ---------------- */
+function sha256Hex_(teks) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(teks), Utilities.Charset.UTF_8);
+  return bytes.map(function (x) { const h = (x < 0 ? x + 256 : x).toString(16); return h.length === 1 ? '0' + h : h; }).join('');
+}
+function hashPassword_(password, salt) {
+  let h = sha256Hex_(salt + ':' + String(password));
+  for (let i = 0; i < 500; i++) h = sha256Hex_(h + ':' + salt);
+  return h;
+}
+function rahasiaSesi_() {
+  const props = PropertiesService.getScriptProperties();
+  let s = props.getProperty('SESSION_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); props.setProperty('SESSION_SECRET', s); }
+  return s;
+}
+function b64Url_(teks) {
+  return Utilities.base64EncodeWebSafe(String(teks), Utilities.Charset.UTF_8).replace(/=+$/, '');
+}
+function buatSesi_(username, peran) {
+  const isi = b64Url_(JSON.stringify({ u:username, r:peran, exp:Date.now() + 30 * 24 * 60 * 60 * 1000 }));
+  const tanda = Utilities.computeHmacSha256Signature(isi, rahasiaSesi_(), Utilities.Charset.UTF_8);
+  return isi + '.' + Utilities.base64EncodeWebSafe(tanda).replace(/=+$/, '');
+}
+function sesiOpsional_(token) {
+  try {
+    const bagian = String(token || '').split('.');
+    if (bagian.length !== 2) return null;
+    const tanda = Utilities.computeHmacSha256Signature(bagian[0], rahasiaSesi_(), Utilities.Charset.UTF_8);
+    if (Utilities.base64EncodeWebSafe(tanda).replace(/=+$/, '') !== bagian[1]) return null;
+    let b64 = bagian[0].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const isi = JSON.parse(Utilities.newBlob(Utilities.base64Decode(b64)).getDataAsString());
+    if (!isi.u || !isi.r || Number(isi.exp) < Date.now()) return null;
+    return { username:usernameBersih_(isi.u), peran:String(isi.r) };
+  } catch (e) { return null; }
+}
+function sesiWajib_(token, peran) {
+  const sesi = sesiOpsional_(token);
+  if (!sesi || sesi.peran !== peran) throw new Error('Sesi login berakhir. Silakan login lagi.');
+  if (peran === 'user') akunWajibAktif_(sesi.username);
+  return sesi;
+}
+function cekTokenLegacy_(b) {
+  const token = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
+  if (token && String(b.token || '') !== token) throw new Error('Password admin salah');
+}
+
+/* ---------------- DATA UNIT ---------------- */
+function pastikanSheetUnit_(ss, akun, isiAwal) {
+  const u = akun.username;
+  siapkanSheet_(ss, namaSheetUnit_('Flyer', u), HEAD_FLYER, [], [16,8,10,12,42,60,42,9,14,22]);
+  siapkanSheet_(ss, namaSheetUnit_('Informasi', u), HEAD_INFO, [], [16,8,12,34,64,9,14]);
+  siapkanSheet_(ss, namaSheetUnit_('Pengaturan', u), HEAD_SETTING, [], [16,70,52]);
+  const shSetting = sheet_(ss, namaSheetUnit_('Pengaturan', u));
+  if (shSetting.getLastRow() <= 1) {
+    const awal = [
+      ['nama', akun.header || akun.unit, SETTING_KET.nama],
+      ['sub', 'Display Informasi ' + akun.unit, SETTING_KET.sub],
+      ['logo', 'UIN', SETTING_KET.logo],
+      ['running', 'Selamat datang di ' + akun.unit + '. Jaga kebersihan dan ketertiban lingkungan kampus.', SETTING_KET.running],
+      ['durasi', 8, SETTING_KET.durasi], ['panel', 'YA', SETTING_KET.panel],
+      ['warna', akun.warna || '#0a7a4b', SETTING_KET.warna],
+      ['gelap', gelapDari_(akun.warna), SETTING_KET.gelap],
+      ['badge', 'SELAMAT DATANG', SETTING_KET.badge]
+    ];
+    shSetting.getRange(2, 1, awal.length, 3).setValues(awal);
+  }
+  if (isiAwal) {
+    const shFlyer = sheet_(ss, namaSheetUnit_('Flyer', u));
+    const shInfo = sheet_(ss, namaSheetUnit_('Informasi', u));
+    if (shFlyer.getLastRow() <= 1) shFlyer.appendRow([
+      'awal-' + u, 'YA', 'flyer', 'emerald', 'Selamat Datang di ' + akun.unit,
+      'Display informasi resmi unit ini. Isi flyer berikutnya dari Panel Admin unit.',
+      '', 1, tanggalHariIni_(), 'Flyer awal']);
+    if (shInfo.getLastRow() <= 1) shInfo.appendRow([
+      'info-awal-' + u, 'YA', 'emerald', 'Pengumuman',
+      'Informasi terbaru unit akan tampil di panel ini.', 1, tanggalHariIni_()]);
+  }
+}
+function bacaSettingSheet_(sh, akun) {
+  const setting = { nama:(akun && akun.header) || '', sub:'Display Informasi', logo:'UIN',
+    running:'', durasi:8, panel:true, warna:(akun && akun.warna) || '#0a7a4b',
+    gelap:gelapDari_((akun && akun.warna) || '#0a7a4b'), badge:'SELAMAT DATANG',
+    versi_apk:'', url_apk:'' };
+  sh.getDataRange().getValues().slice(1).forEach(function (r) {
+    const k = String(r[0] || '').trim(); if (!k) return;
     if (k === 'durasi') setting.durasi = Math.min(120, Math.max(3, Number(r[1]) || 8));
     else if (k === 'panel') setting.panel = aktif_(r[1]);
     else if (k in setting) setting[k] = String(r[1] == null ? '' : r[1]);
   });
-  const flyer = sheet_(ss, 'Flyer').getDataRange().getValues().slice(1)
-    .filter(function (r) { return aktif_(r[1]) && (String(r[4] || '').trim() || String(r[5] || '').trim() || String(r[6] || '').trim()); })
-    .map(function (r, i) {
-      return {
-        id: String(r[0] || ('f' + (i + 1))),
-        jenis: String(r[2] || 'flyer').trim().toLowerCase() === 'gambar' ? 'gambar' : 'flyer',
-        tema: String(r[3] || 'emerald').trim() || 'emerald',
-        judul: String(r[4] || ''), isi: String(r[5] || ''),
-        gambar: urlGambarLangsung_(String(r[6] || '').trim()),
-        urutan: Number(r[7]) || (i + 1),
-      };
-    });
-  const info = sheet_(ss, 'Informasi').getDataRange().getValues().slice(1)
-    .filter(function (r) { return aktif_(r[1]) && (String(r[3] || '').trim() || String(r[4] || '').trim()); })
-    .map(function (r, i) {
-      return {
-        id: String(r[0] || ('i' + (i + 1))), jenis: 'info',
-        tema: String(r[2] || 'emerald').trim() || 'emerald',
-        judul: String(r[3] || ''), isi: String(r[4] || ''), gambar: '',
-        urutan: Number(r[5]) || (i + 1),
-      };
-    });
-  const urut = function (a, b) { return a.urutan - b.urutan; };
-  flyer.sort(urut); info.sort(urut);
-  const items = flyer.concat(info).map(function (it) { delete it.urutan; return it; });
-  return { setting: setting, items: items };
+  return setting;
 }
-
-function tulis_(data) {
+function settingGlobal_() {
   const ss = spreadsheet_();
-  siapkanSheet_(ss, 'Flyer', HEAD_FLYER, [], [10, 8, 10, 12, 42, 60, 42, 9]);
-  siapkanSheet_(ss, 'Informasi', HEAD_INFO, [], [10, 8, 12, 34, 64, 9]);
-  siapkanSheet_(ss, 'Pengaturan', HEAD_SETTING, [], [16, 70, 52]);
-
-  const flyer = [], info = [];
-  data.items.forEach(function (it) {
-    if (it.jenis === 'info') {
-      info.push([String(it.id || ''), 'YA', String(it.tema || 'emerald'),
-        String(it.judul || ''), String(it.isi || ''), info.length + 1]);
-    } else {
-      flyer.push([String(it.id || ''), 'YA', it.jenis === 'gambar' ? 'gambar' : 'flyer',
-        String(it.tema || 'emerald'), String(it.judul || ''), String(it.isi || ''),
-        gambarUntukSheet_(it), flyer.length + 1]);
-    }
+  const hasil = { versi_apk:'', url_apk:'' };
+  if (!ss.getSheetByName('Pengaturan')) return hasil;
+  sheet_(ss, 'Pengaturan').getDataRange().getValues().slice(1).forEach(function (r) {
+    if (r[0] === 'versi_apk') hasil.versi_apk = String(r[1] || '');
+    if (r[0] === 'url_apk') hasil.url_apk = String(r[1] || '');
   });
-  gantiIsi_(sheet_(ss, 'Flyer'), HEAD_FLYER.length, flyer);
-  gantiIsi_(sheet_(ss, 'Informasi'), HEAD_INFO.length, info);
-
-  const s = data.setting;
-  const lama = baca_().setting;
-  if (!s.versi_apk) s.versi_apk = lama.versi_apk;
-  if (!s.url_apk) s.url_apk = lama.url_apk;
+  return hasil;
+}
+function bacaBarisFlyer_(sh, hanyaAktif) {
+  return sh.getDataRange().getValues().slice(1)
+    .filter(function (r) { return (!hanyaAktif || aktif_(r[1])) &&
+      (String(r[4] || '').trim() || String(r[5] || '').trim() || String(r[6] || '').trim()); })
+    .map(function (r, i) {
+      return { id:String(r[0] || ('f' + (i + 1))), aktif:aktif_(r[1]),
+        jenis:String(r[2] || 'flyer').trim().toLowerCase() === 'gambar' ? 'gambar' : 'flyer',
+        tema:String(r[3] || 'emerald').trim() || 'emerald',
+        judul:String(r[4] || ''), isi:String(r[5] || ''),
+        gambar:urlGambarLangsung_(String(r[6] || '').trim()),
+        urutan:Number(r[7]) || (i + 1), tanggal:tanggalTeks_(r[8]) || tanggalHariIni_(),
+        label:String(r[9] || '') };
+    }).sort(function (a, b) { return a.urutan - b.urutan; });
+}
+function bacaBarisInfo_(sh, hanyaAktif) {
+  return sh.getDataRange().getValues().slice(1)
+    .filter(function (r) { return (!hanyaAktif || aktif_(r[1])) &&
+      (String(r[3] || '').trim() || String(r[4] || '').trim()); })
+    .map(function (r, i) {
+      return { id:String(r[0] || ('i' + (i + 1))), aktif:aktif_(r[1]), jenis:'info',
+        tema:String(r[2] || 'emerald').trim() || 'emerald',
+        judul:String(r[3] || ''), isi:String(r[4] || ''), gambar:'',
+        urutan:Number(r[5]) || (i + 1), tanggal:tanggalTeks_(r[6]) || tanggalHariIni_(), label:'' };
+    }).sort(function (a, b) { return a.urutan - b.urutan; });
+}
+function bacaUnit_(username, hanyaAktif) {
+  const akun = akunWajibAktif_(username);
+  const ss = spreadsheet_();
+  pastikanSheetUnit_(ss, akun);
+  const setting = bacaSettingSheet_(sheet_(ss, namaSheetUnit_('Pengaturan', username)), akun);
+  const global = settingGlobal_();
+  setting.versi_apk = global.versi_apk; setting.url_apk = global.url_apk;
+  const items = bacaBarisFlyer_(sheet_(ss, namaSheetUnit_('Flyer', username)), hanyaAktif)
+    .concat(bacaBarisInfo_(sheet_(ss, namaSheetUnit_('Informasi', username)), hanyaAktif));
+  return { setting:setting, items:items };
+}
+function bacaLegacy_(semua) {
+  const ss = spreadsheet_();
+  const akun = cariAkun_('fisip') || akunFisipBawaan_();
+  const setting = bacaSettingSheet_(sheet_(ss, 'Pengaturan'), akun);
+  if (!setting.warna) setting.warna = '#0a7a4b';
+  if (!setting.gelap) setting.gelap = gelapDari_(setting.warna);
+  const items = bacaBarisFlyer_(sheet_(ss, 'Flyer'), !semua)
+    .concat(bacaBarisInfo_(sheet_(ss, 'Informasi'), !semua));
+  return { setting:setting, items:items };
+}
+function pisahItems_(items) {
+  const flyer = [], info = [];
+  (items || []).slice(0, 300).forEach(function (it) {
+    const dasar = { id:teksBersih_(it.id, 80) || ('i' + Date.now() + '-' + (flyer.length + info.length)),
+      aktif:it.aktif !== false, tema:teksBersih_(it.tema, 30) || 'emerald',
+      judul:teksBersih_(it.judul, 300), isi:String(it.isi || '').slice(0, 4000),
+      tanggal:tanggalValid_(it.tanggal) || tanggalHariIni_(), label:teksBersih_(it.label, 120) };
+    if (it.jenis === 'info') info.push(dasar);
+    else { dasar.jenis = it.jenis === 'gambar' ? 'gambar' : 'flyer';
+      dasar.gambar = gambarUntukSheet_(it); flyer.push(dasar); }
+  });
+  return { flyer:flyer, info:info };
+}
+function tulisUnit_(username, data, migrasi) {
+  const akun = akunWajibAktif_(username);
+  const ss = spreadsheet_();
+  pastikanSheetUnit_(ss, akun);
+  const pisah = pisahItems_(data.items);
+  gantiIsi_(sheet_(ss, namaSheetUnit_('Flyer', username)), HEAD_FLYER.length,
+    pisah.flyer.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK', it.jenis,
+      it.tema, it.judul, it.isi, it.gambar, i + 1, it.tanggal, it.label]; }));
+  gantiIsi_(sheet_(ss, namaSheetUnit_('Informasi', username)), HEAD_INFO.length,
+    pisah.info.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK',
+      it.tema, it.judul, it.isi, i + 1, it.tanggal]; }));
+  tulisSetting_(sheet_(ss, namaSheetUnit_('Pengaturan', username)), data.setting, akun, false);
+  if (username === 'fisip' && !migrasi) cerminLegacy_(data, pisah);
+}
+function tulisLegacy_(data) {
+  pastikanStruktur_();
+  const pisah = pisahItems_(data.items);
+  cerminLegacy_(data, pisah);
+  // Cermin balik ke sheet FISIP agar arsip multi-akun tetap sama.
+  const akun = cariAkun_('fisip');
+  const ss = spreadsheet_();
+  gantiIsi_(sheet_(ss, 'Flyer_FISIP'), HEAD_FLYER.length,
+    pisah.flyer.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK', it.jenis,
+      it.tema, it.judul, it.isi, it.gambar, i + 1, it.tanggal, it.label]; }));
+  gantiIsi_(sheet_(ss, 'Informasi_FISIP'), HEAD_INFO.length,
+    pisah.info.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK',
+      it.tema, it.judul, it.isi, i + 1, it.tanggal]; }));
+  tulisSetting_(sheet_(ss, 'Pengaturan_FISIP'), data.setting, akun, false);
+}
+function cerminLegacy_(data, pisah) {
+  const ss = spreadsheet_();
+  gantiIsi_(sheet_(ss, 'Flyer'), HEAD_FLYER_LAMA.length,
+    pisah.flyer.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK', it.jenis,
+      it.tema, it.judul, it.isi, it.gambar, i + 1]; }));
+  gantiIsi_(sheet_(ss, 'Informasi'), HEAD_INFO_LAMA.length,
+    pisah.info.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK',
+      it.tema, it.judul, it.isi, i + 1]; }));
+  tulisSetting_(sheet_(ss, 'Pengaturan'), data.setting, cariAkun_('fisip'), true);
+}
+function tulisSetting_(sh, s, akun, global) {
+  s = s || {};
+  const lama = bacaSettingSheet_(sh, akun);
   const nilai = {
-    nama: s.nama || '', sub: s.sub || '', logo: s.logo || 'TV',
-    running: s.running || '', durasi: Number(s.durasi) || 8,
-    panel: s.panel === false ? 'TIDAK' : 'YA',
-    versi_apk: s.versi_apk || '', url_apk: s.url_apk || '',
+    nama:teksBersih_(s.nama, 160) || lama.nama, sub:teksBersih_(s.sub, 160) || lama.sub,
+    logo:'UIN', running:String(s.running == null ? lama.running : s.running).slice(0, 1000),
+    durasi:Math.min(120, Math.max(3, Number(s.durasi) || lama.durasi || 8)),
+    panel:s.panel === false ? 'TIDAK' : 'YA',
+    warna:warnaBersih_(s.warna || lama.warna), gelap:warnaBersih_(s.gelap || lama.gelap),
+    badge:teksBersih_(s.badge, 60) || lama.badge
   };
-  const ket = {};
-  SETTING_AWAL.forEach(function (r) { ket[r[0]] = r[2]; });
-  const barisSetting = Object.keys(nilai).map(function (k) { return [k, nilai[k], ket[k] || '']; });
-  gantiIsi_(sheet_(ss, 'Pengaturan'), HEAD_SETTING.length, barisSetting);
-}
-
-function gantiIsi_(sh, kolom, baris) {
-  const lama = sh.getLastRow();
-  if (lama > 1) sh.getRange(2, 1, lama - 1, kolom).clearContent();
-  if (baris.length) {
-    sh.getRange(2, 1, baris.length, kolom).setValues(baris)
-      .setWrap(true).setVerticalAlignment('top');
+  if (global) {
+    nilai.versi_apk = teksBersih_(s.versi_apk, 30) || lama.versi_apk || settingGlobal_().versi_apk;
+    nilai.url_apk = teksBersih_(s.url_apk, 500) || lama.url_apk || settingGlobal_().url_apk;
   }
+  const baris = Object.keys(nilai).map(function (k) { return [k, nilai[k], SETTING_KET[k] || '']; });
+  gantiIsi_(sh, HEAD_SETTING.length, baris);
 }
 
-
-// URL uc?export=view sering gagal dimuat WebView TV (redirect/cookie),
-// jadi gambar Drive selalu diberikan sebagai URL langsung lh3.
+/* ---------------- GAMBAR ---------------- */
 function urlGambarLangsung_(url) {
   var u = String(url || '').trim();
   if (!u || u.indexOf('data:') === 0) return u;
@@ -233,35 +550,75 @@ function urlGambarLangsung_(url) {
           u.match(/googleusercontent\.com\/d\/([\w-]+)/);
   return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w1920' : u;
 }
-
-// Gambar upload (data URL) disimpan sebagai file di folder Drive, URL-nya
-// masuk kolom Gambar. Gambar yang sudah berupa URL dibiarkan apa adanya.
 function gambarUntukSheet_(it) {
   const g = String(it.gambar || '').trim();
   if (!g) return g;
-  if (g.indexOf('data:') !== 0) return urlGambarLangsung_(g);
-  const m = g.match(/^data:([^;]+);base64,(.*)$/);
-  if (!m) return '';
-  const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1],
-    'flyer-' + String(it.id || Date.now()) + '.' + (m[1].split('/')[1] || 'png'));
+  if (g.indexOf('data:') === 0) {
+    const m = g.match(/^data:([^;]+);base64,(.*)$/);
+    if (!m || m[2].length > 12000000) return '';
+    const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1],
+      'flyer-' + String(it.id || Date.now()) + '.' + (m[1].split('/')[1] || 'png'));
+    return simpanGambarDrive_(blob);
+  }
+  // Hasil Generate AI disimpan ke Drive agar URL stabil (lh3), bukan URL AI sementara.
+  if (/image\.pollinations\.ai/.test(g)) {
+    try {
+      const resp = UrlFetchApp.fetch(g, { muteHttpExceptions:true, followRedirects:true });
+      if (resp.getResponseCode() === 200) {
+        const blob = resp.getBlob().setName('flyer-ai-' + String(it.id || Date.now()) + '.jpg');
+        return simpanGambarDrive_(blob);
+      }
+    } catch (e) {}
+  }
+  return urlGambarLangsung_(g);
+}
+function simpanGambarDrive_(blob) {
   const f = DriveApp.getFolderById(FOLDER_ID).createFile(blob);
   f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return 'https://lh3.googleusercontent.com/d/' + f.getId() + '=w1920';
 }
 
+/* ---------------- BANTUAN ---------------- */
+function aktif_(v) {
+  var nilai = String(v == null ? 'YA' : v).trim().toUpperCase();
+  return ['TIDAK','NO','FALSE','0'].indexOf(nilai) === -1;
+}
+function teksBersih_(v, maks) { return String(v == null ? '' : v).trim().slice(0, maks || 200); }
+function warnaBersih_(v) {
+  const s = String(v || '').trim();
+  return /^#[0-9a-fA-F]{6}$/.test(s) ? s : '#0a7a4b';
+}
+function gelapDari_(warna) {
+  const s = warnaBersih_(warna);
+  const n = parseInt(s.slice(1), 16);
+  const r = Math.round(((n >> 16) & 255) * 0.45);
+  const g = Math.round(((n >> 8) & 255) * 0.45);
+  const b = Math.round((n & 255) * 0.45);
+  return '#' + [r,g,b].map(function (x) { const h = x.toString(16); return h.length === 1 ? '0' + h : h; }).join('');
+}
+function tanggalHariIni_() {
+  return Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
+}
+function tanggalValid_(v) {
+  const s = String(v || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+function tanggalTeks_(v) {
+  if (!v) return '';
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    return Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  const s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
+  return isNaN(d) ? s : Utilities.formatDate(d, 'Asia/Jakarta', 'yyyy-MM-dd');
+}
 function waktuUbah_() {
   const id = idSpreadsheet_();
   if (!id) return null;
   try { return DriveApp.getFileById(id).getLastUpdated().toISOString(); }
   catch (e) { return null; }
 }
-
-function cekToken_(b) {
-  const token = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
-  if (token && String(b.token || '') !== token) throw new Error('Password admin salah');
-}
-
 function json_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj))
-    .setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }

@@ -1,0 +1,35 @@
+DISPLAY INFORMASI TV MULTI-AKUN - VERSI RESMI 2.0
+
+LANGKAH JOEL (sekali saja, URL /exec tetap sama):
+1. Buka Apps Script database Display TV yang sekarang.
+2. Project Settings > Script Properties, tambahkan:
+   SUPER_ADMIN_PASSWORD = password Super Admin pilihan Joel
+   (SPREADSHEET_ID dan ADMIN_TOKEN yang sudah ada jangan dihapus.
+    Jangan kirim password lewat chat.)
+3. Hapus semua isi editor, paste isi Code.gs dari ZIP ini.
+4. Jalankan fungsi setup() > Allow/Izinkan.
+   Hasilnya sheet Akun, Flyer_FISIP, Informasi_FISIP, Pengaturan_FISIP
+   dibuat dari data FISIP yang sekarang. Data display tidak hilang.
+5. Deploy > Manage deployments > Edit (pensil) > New version >
+   Who has access: Anyone > Deploy. URL /exec tetap sama.
+6. Kabari Asisten Loen sesudah deploy, untuk verifikasi backend versi 3.
+
+ALUR AKUN:
+- User/unit daftar akun di aplikasi.
+- Akun berstatus Menunggu Persetujuan, belum bisa login.
+- Super Admin login, lalu Setujui/Tolak. Super Admin juga bisa
+  mengaktifkan/menonaktifkan akun.
+- Hanya akun Disetujui + Aktif yang bisa login.
+- Akun FISIP adalah akun pertama yang sudah disetujui; password-nya
+  password admin FISIP yang lama.
+- Tiap user hanya mengelola display dan Arsip Saya unitnya sendiri:
+  On/Off, Edit, Hapus, Post Ulang, dikelompokkan bulan-tahun/tanggal.
+- Editor flyer: Generate Template, Generate Gambar AI (gratis,
+  batas 1 gambar/45 detik), atau Upload Sendiri. Gambar terpilih
+  disimpan ke folder Drive FISIP DATABSMART TV (URL lh3).
+
+CATATAN:
+- Sebelum langkah 5 selesai, aplikasi v2.0 tetap menampilkan display
+  FISIP dari backend lama; pendaftaran akun baru dan Super Admin
+  baru aktif sesudah deploy New version.
+- Password user disimpan sebagai hash + salt, bukan teks asli.
