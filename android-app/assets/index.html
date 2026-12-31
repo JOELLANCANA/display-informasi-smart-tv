@@ -582,7 +582,7 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
    <label>atau URL gambar</label><input id="bc-gambar" placeholder="https://...">
    <div class="aksi" style="margin-top:10px">
     <button class="btn kecil" onclick="tambahBroadcast()">Kirim ke Semua Display</button>
-    <button class="btn kecil abu" onclick="generateBroadcast()">Generate Gambar AI</button>
+    <button class="btn kecil abu" id="btn-bc-ai" onclick="generateBroadcast()">Generate Gambar AI</button>
    </div>
    <div id="bc-pratinjau"></div>
   </div>
@@ -643,7 +643,7 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
      <span class="choice-head"><input type="radio" name="sumber-gambar" value="ai" onchange="pilihSumber('ai')">
       <span><b>Generate Gambar AI</b><small>Ilustrasi AI Islami profesional dari tema acara dan judul, tanpa teks acak. Judul flyer tampil sebagai overlay.</small></span></span>
      <button type="button" class="btn" id="btn-ai" onclick="event.preventDefault();generateAI()">Generate Gambar AI</button>
-     <div class="gen-status" id="ai-status">Jalur AI gratis tanpa API key (Pollinations), batas anonim 1 gambar per 45 detik per jaringan. Klik lagi untuk variasi berikutnya.</div>
+     <div class="gen-status" id="ai-status">AI gratis profesional tanpa kunci berbayar: FLUX.1 Schnell (Hugging Face) sebagai jalur utama, Pollinations cadangan antre otomatis 45 detik. Klik lagi untuk variasi berikutnya.</div>
     </label>
     <label class="choice" id="choice-upload">
      <span class="choice-head"><input type="radio" name="sumber-gambar" value="upload" onchange="pilihSumber('upload')">
@@ -1143,11 +1143,23 @@ async function tambahBroadcast(){
  try{await simpanBroadcast();$('bc-judul').value='';$('bc-isi').value='';$('bc-gambar').value='';$('bc-file').value='';bcGambarData='';$('bc-pratinjau').innerHTML='';
   toast('Bahan broadcast terkirim ke semua display');}catch(e){alert(e.message);}
 }
-function generateBroadcast(){
+async function generateBroadcast(){
  const judul=$('bc-judul').value.trim()||'Pengumuman';
- const prompt=encodeURIComponent('Islamic mandala emerald gold professional announcement background, mihrab arch, no text, theme: '+judul);
- bcGambarData='https://image.pollinations.ai/prompt/'+prompt+'?width=1280&height=720&nologo=true&seed='+Date.now();
- $('bc-pratinjau').innerHTML=`<p><img src="${bcGambarData}" style="max-width:100%;border-radius:12px"></p><small>Gambar AI dibuat, klik Kirim ke Semua Display untuk memakainya. Batas gratis 1 gambar/45 detik.</small>`;
+ const isi=$('bc-isi').value.trim();
+ const btn=$('btn-bc-ai');btn.disabled=true;btn.textContent='AI sedang membuat gambar...';
+ const status=t=>{$('bc-pratinjau').innerHTML='<p><small>'+esc(t)+'</small></p>';};
+ try{
+  const hasil=await buatGambarAI('Professional Islamic university announcement poster background, theme: '+judul+
+   (isi?', concept: '+isi:'')+', emerald green and gold Islamic geometric mandala ornaments, elegant mihrab arch, '+
+   'modern campus atmosphere, cinematic soft light, wide 16:9 composition with calm empty space, '+
+   'no text, no words, no letters, no numbers, no watermark, no logo',status);
+  bcGambarData=hasil.dataUrl;
+  $('bc-pratinjau').innerHTML=`<p><img src="${bcGambarData}" style="max-width:100%;border-radius:12px"></p><small>Gambar AI dibuat (${esc(hasil.jalur)}), klik Kirim ke Semua Display untuk memakainya.</small>`;
+ }catch(e){
+  bcGambarData='';
+  $('bc-pratinjau').innerHTML='<p><small>Generate AI belum berhasil: '+esc(e.message)+' Silakan coba lagi, upload gambar sendiri, atau isi URL gambar.</small></p>';
+ }
+ btn.disabled=false;btn.textContent='Generate Gambar AI';
 }
 async function toggleBroadcast(id){const it=broadcastItems.find(x=>x.id===id);if(it)it.aktif=it.aktif===false;try{await simpanBroadcast();}catch(e){alert(e.message);}}
 async function hapusBroadcast(id){if(!confirm('Hapus bahan broadcast ini dari semua display?'))return;
@@ -1396,29 +1408,150 @@ function promptAI(){
   'modern campus atmosphere, cinematic soft light, wide 16:9 composition with calm empty space, '+
   'no text, no words, no letters, no numbers, no watermark, no logo, no random typography';
 }
-function generateAI(){
+function tungguDetik(detik,status,pesan){
+ return new Promise(resolve=>{
+  let sisa=Math.ceil(detik);
+  const tick=()=>{if(sisa<=0){resolve();return;}
+   status(pesan+' Antrian otomatis: coba lagi dalam '+sisa+' detik...');
+   sisa--;setTimeout(tick,1000);};
+  tick();
+ });
+}
+async function blobKeDataUrlJpeg(blob){
+ const url=URL.createObjectURL(blob);
+ try{
+  const img=await new Promise((resolve,reject)=>{const i=new Image();
+   i.onload=()=>resolve(i);i.onerror=()=>reject(new Error('Gambar hasil AI tidak terbaca'));i.src=url;});
+  const c=document.createElement('canvas');c.width=1280;c.height=720;
+  const ctx=c.getContext('2d');
+  const skala=Math.max(1280/img.naturalWidth,720/img.naturalHeight);
+  const w=img.naturalWidth*skala,h=img.naturalHeight*skala;
+  ctx.drawImage(img,(1280-w)/2,(720-h)/2,w,h);
+  return {dataUrl:c.toDataURL('image/jpeg',.9),img,canvas:c};
+ }finally{URL.revokeObjectURL(url);}
+}
+function gambarLimitPollinations(img){
+ /* Placeholder "Free limit reached": ilustrasi di atas, panel putih berisi teks di bawah.
+    Gambar hasil asli 16:9 penuh; placeholder terdeteksi dari rasio menyimpang
+    atau bagian bawah yang nyaris seluruhnya putih pucat. */
+ const rasio=img.naturalWidth/Math.max(1,img.naturalHeight);
+ if(rasio<1.45||rasio>2.05)return true;
+ const c=document.createElement('canvas');c.width=128;c.height=72;
+ const ctx=c.getContext('2d');ctx.drawImage(img,0,0,128,72);
+ let data;
+ try{data=ctx.getImageData(0,48,128,24).data;}catch(e){return false;}
+ let putih=0,total=0;
+ for(let i=0;i<data.length;i+=16){
+  const r=data[i],g=data[i+1],b=data[i+2];
+  total++;
+  if(r>238&&g>235&&b>228&&Math.max(r,g,b)-Math.min(r,g,b)<18)putih++;
+ }
+ return total>0&&(putih/total)>0.72;
+}
+async function aiFluxSchnell(prompt,status){
+ /* Jalur utama: FLUX.1 Schnell di Hugging Face Space resmi Black Forest Labs.
+    Gratis, anonim, tanpa kunci berbayar. Kuota ZeroGPU anonim terbatas per jaringan/hari. */
+ status('AI FLUX.1 Schnell sedang membuat gambar profesional...');
+ const seed=Math.floor(Math.random()*2000000000);
+ const kirim=await fetch('https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer',{
+  method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({data:[prompt,seed,false,1280,720,4]})});
+ if(!kirim.ok)throw new Error('FLUX Schnell menolak permintaan (HTTP '+kirim.status+')');
+ const antre=await kirim.json();
+ if(!antre.event_id)throw new Error('FLUX Schnell tidak memberi nomor antrian');
+ const hasil=await fetch('https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer/'+antre.event_id);
+ if(!hasil.ok||!hasil.body)throw new Error('FLUX Schnell gagal mengirim hasil');
+ const reader=hasil.body.getReader(),decoder=new TextDecoder();
+ let teks='',selesai=false,galat='';
+ while(!selesai){
+  const bagian=await reader.read();
+  if(bagian.done)break;
+  teks+=decoder.decode(bagian.value,{stream:true});
+  const baris=teks.split('\n');teks=baris.pop();
+  let kejadian='';
+  for(const b of baris){
+   if(b.startsWith('event:'))kejadian=b.slice(6).trim();
+   else if(b.startsWith('data:')){
+    const isi=b.slice(5).trim();
+    if(kejadian==='complete'){
+     const data=JSON.parse(isi);
+     const berkas=data&&data[0]&&data[0].url;
+     if(!berkas)throw new Error('FLUX Schnell selesai tanpa gambar');
+     const unduh=await fetch(berkas);
+     if(!unduh.ok)throw new Error('Gambar FLUX Schnell gagal diunduh');
+     const blob=await unduh.blob();
+     if(!blob.type.startsWith('image/'))throw new Error('Hasil FLUX Schnell bukan gambar');
+     const jadi=await blobKeDataUrlJpeg(blob);
+     return {dataUrl:jadi.dataUrl,jalur:'FLUX.1 Schnell (Hugging Face, gratis)'};
+    }
+    if(kejadian==='error')galat=isi;
+   }
+  }
+ }
+ throw new Error(galat&&galat!=='null'?('FLUX Schnell: '+galat.slice(0,160)):'Kuota gratis FLUX Schnell sedang habis/sibuk');
+}
+async function aiPollinations(prompt,status){
+ /* Cadangan: Pollinations anonim, 1 gambar per 45 detik per jaringan.
+    Gambar placeholder limit tidak pernah ditampilkan sebagai hasil. */
+ for(let percobaan=0;percobaan<3;percobaan++){
+  const sisa=45000-(Date.now()-aiTerakhir);
+  if(aiTerakhir&&sisa>0)await tungguDetik(sisa/1000,status,'Menunggu batas gratis Pollinations.');
+  status('Cadangan Pollinations sedang membuat gambar...');
+  const seed=++aiSeed+Math.floor(Math.random()*90000);
+  const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt)+
+   '?width=1280&height=720&seed='+seed+'&nologo=true';
+  let resp;
+  try{resp=await fetch(url);}catch(e){throw new Error('Jaringan ke Pollinations terputus');}
+  const retryAfter=Number(resp.headers.get('retry-after')||0);
+  if(resp.status===402||resp.status===429||resp.headers.get('payment-required')){
+   aiTerakhir=Date.now();
+   if(percobaan<2){await tungguDetik(Math.max(45,retryAfter),status,'Batas gratis Pollinations tercapai.');continue;}
+   throw new Error('Batas gratis Pollinations masih tercapai');
+  }
+  if(!resp.ok)throw new Error('Pollinations gagal (HTTP '+resp.status+')');
+  const blob=await resp.blob();
+  if(!blob.type.startsWith('image/'))throw new Error('Hasil Pollinations bukan gambar');
+  const jadi=await blobKeDataUrlJpeg(blob);
+  if(gambarLimitPollinations(jadi.img)){
+   aiTerakhir=Date.now();
+   if(percobaan<2){await tungguDetik(45,status,'Batas gratis Pollinations tercapai, gambar limit dibuang.');continue;}
+   throw new Error('Batas gratis Pollinations masih tercapai');
+  }
+  aiTerakhir=Date.now();
+  return {dataUrl:jadi.dataUrl,jalur:'Pollinations (cadangan gratis)'};
+ }
+ throw new Error('Pollinations belum berhasil');
+}
+async function buatGambarAI(prompt,status){
+ try{return await aiFluxSchnell(prompt,status);}
+ catch(e1){
+  status('FLUX Schnell sibuk/kuota habis, beralih ke cadangan Pollinations...');
+  try{return await aiPollinations(prompt,status);}
+  catch(e2){throw new Error(e1.message+'; '+e2.message+'.');}
+ }
+}
+async function generateAI(){
  const tema=$('e-tema').value.trim(),judul=$('e-judul').value.trim();
  if(!tema||!judul){$('ai-status').textContent='Isi tema acara dan judul terlebih dahulu, lalu tekan Generate Gambar AI.';return;}
- const tunggu=45000-(Date.now()-aiTerakhir);
- if(aiTerakhir&&tunggu>0){$('ai-status').textContent='Batas gratis AI: tunggu '+Math.ceil(tunggu/1000)+' detik lagi untuk gambar berikutnya, atau pakai Generate Template / Upload Sendiri.';return;}
  pilihSumber('ai');
  const btn=$('btn-ai');btn.disabled=true;btn.textContent='AI sedang membuat gambar...';
- $('ai-status').textContent='AI membuat ilustrasi dari tema "'+tema+'" dan judul "'+judul+'" ...';
- if(hasilJenis!=='ai')hasilGenerate=[];hasilJenis='ai';
- const seed=++aiSeed+Math.floor(Math.random()*900);
- const url='https://image.pollinations.ai/prompt/'+encodeURIComponent(promptAI())+
-  '?width=1280&height=720&seed='+seed+'&nologo=true&model=flux';
- const img=new Image();let selesai=false;
- const gagal=()=>{if(selesai)return;selesai=true;btn.disabled=false;btn.textContent='Generate Gambar AI';
-  $('ai-status').innerHTML='Generate AI belum berhasil (batas gratis 1 gambar/45 detik atau jaringan). Tunggu sebentar lalu coba lagi, atau pakai <b>Generate Template</b> / <b>Upload Sendiri</b>.';};
- img.onload=()=>{if(selesai)return;selesai=true;aiTerakhir=Date.now();btn.disabled=false;btn.textContent='Generate Variasi AI Lagi';
-  hasilGenerate.push(url);if(hasilGenerate.length>3)hasilGenerate.shift();
+ const status=t=>{$('ai-status').textContent=t;};
+ status('AI membuat ilustrasi dari tema "'+tema+'" dan judul "'+judul+'" ...');
+ try{
+  const hasil=await buatGambarAI(promptAI(),status);
+  if(hasilJenis!=='ai')hasilGenerate=[];hasilJenis='ai';
+  hasilGenerate.push(hasil.dataUrl);if(hasilGenerate.length>3)hasilGenerate.shift();
   $('gen-results').innerHTML=hasilGenerate.map((src,i)=>
    `<button type="button" class="gen-card" id="gen-card-${i}" onclick="pilihHasilGenerate(${i})">
      <img src="${src}" alt="Hasil generate AI pilihan ${i+1}"><span>AI Pilihan ${i+1}<small id="gen-tag-${i}">Pilih</small></span></button>`).join('');
   pilihHasilGenerate(hasilGenerate.length-1);
-  $('ai-status').innerHTML='Gambar AI hadir. Klik pilihan yang paling cocok, lalu tekan <b>Pakai Gambar Ini di Flyer</b>. Hasil terpilih disimpan ke Drive saat flyer disimpan. Variasi berikutnya tunggu ±45 detik (batas gratis).';};
- img.onerror=gagal;setTimeout(gagal,120000);img.src=url;
+  $('ai-status').innerHTML='Gambar AI hadir lewat <b>'+esc(hasil.jalur)+'</b>. Klik pilihan yang paling cocok, lalu tekan <b>Pakai Gambar Ini di Flyer</b>. Klik Generate lagi untuk variasi berikutnya.';
+  btn.textContent='Generate Variasi AI Lagi';
+ }catch(e){
+  $('ai-status').innerHTML='Generate AI belum berhasil ('+esc(e.message)+') Pakai <b>Generate Template</b> / <b>Upload Sendiri</b>, atau coba lagi sebentar lagi.';
+  btn.textContent='Generate Gambar AI';
+ }
+ btn.disabled=false;
 }
 function uploadGambar(event){
  const file=event.target.files&&event.target.files[0];if(!file)return;

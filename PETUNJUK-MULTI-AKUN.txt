@@ -23,9 +23,14 @@ ALUR AKUN:
   password admin FISIP yang lama.
 - Tiap user hanya mengelola display dan Arsip Saya unitnya sendiri:
   On/Off, Edit, Hapus, Post Ulang, dikelompokkan bulan-tahun/tanggal.
-- Editor flyer: Generate Template, Generate Gambar AI (gratis,
-  batas 1 gambar/45 detik), atau Upload Sendiri. Gambar terpilih
-  disimpan ke folder Drive FISIP DATABSMART TV (URL lh3).
+- Editor flyer: Generate Template, Generate Gambar AI, atau Upload
+  Sendiri. Generate AI gratis tanpa kunci berbayar memakai FLUX.1
+  Schnell (Hugging Face) sebagai jalur utama; bila kuota gratisnya
+  sibuk/habis, aplikasi otomatis beralih ke Pollinations dengan
+  antrian hitung mundur 45 detik dan membuang gambar placeholder
+  batas gratis. Skill gambar Muse tidak bisa ditanam sebagai API
+  publik di aplikasi web user. Gambar terpilih disimpan ke folder
+  Drive FISIP DATABSMART TV (URL lh3).
 
 CATATAN:
 - Sebelum langkah 5 selesai, aplikasi v2.0 tetap menampilkan display
