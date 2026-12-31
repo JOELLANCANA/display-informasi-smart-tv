@@ -110,3 +110,17 @@ UPDATE BACKEND v6 - DASHBOARD DATA AKUN SUPER ADMIN:
 - Deploy backend: paste Code.gs v6, jalankan setup(), lalu Deploy
   New version Anyone. URL /exec tetap. APK token-saja otomatis memuat
   versi web live terbaru.
+
+UPDATE BACKEND v7 - TOKEN VERIFIKASI 4 KARAKTER:
+- Token Verifikasi Display kini cukup 4 karakter saja (mis. K7P9), unik per
+  akun, tanpa karakter membingungkan (tanpa I, L, O, 0, 1), mudah diketik
+  di TV. Di TV hanya isi token 4 karakter itu, tanpa username/sandi.
+- Token tampil di Panel Admin akun masing-masing dan Dashboard Super Admin
+  (lihat, salin, buat ulang). Di sheet Akun hanya hash + salt yang disimpan.
+- Sesudah deploy backend v7 dan setup(), token semua akun di-generate ulang
+  menjadi 4 karakter. Token lama panjang DSP-XXXX-XXXX-XXXX tidak berlaku
+  lagi; TV harus memasukkan token 4 karakter yang baru sekali.
+- Token salah, akun Menunggu/Ditolak/Nonaktif ditolak masuk display.
+- Deploy backend: paste Code.gs v7, jalankan setup(), lalu Deploy
+  New version Anyone. URL /exec tetap. APK token-saja otomatis memuat
+  versi web live terbaru tanpa download ulang.

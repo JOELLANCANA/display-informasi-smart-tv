@@ -321,7 +321,7 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
 .warna-akun{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid #c9a24b;vertical-align:-4px;margin-right:7px}
 @media(max-width:900px){.detail-akun{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.filter-akun,.detail-akun{grid-template-columns:1fr}.akun-kartu{padding:15px}}
-input.kode-tv{font-size:22px;text-align:center;letter-spacing:.06em;padding:18px}
+input.kode-tv{font-size:34px;font-weight:900;text-align:center;letter-spacing:.35em;text-transform:uppercase;padding:18px}
 
 /* ===== RESPONSIF RASIO PERANGKAT: TV / MONITOR / TABLET / SMARTPHONE ===== */
 #display{height:100vh;height:100dvh}
@@ -371,7 +371,7 @@ footer b{padding:clamp(9px,1.8vh,17px) clamp(14px,1.8vw,26px);font-size:clamp(12
 #admin h1{font-size:clamp(23px,5vw,32px)}
 .panel{padding:clamp(20px,3.4vh,30px) clamp(16px,3vw,28px) 22px}
 .token-besar{font-size:clamp(17px,4.6vw,26px)}
-input.kode-tv{font-size:clamp(17px,4.6vw,22px)}
+input.kode-tv{font-size:clamp(26px,7vw,34px)}
 /* Tablet / monitor 4:3 dan layar sempit landscape */
 @media(max-width:1180px){
  #display main{grid-template-columns:minmax(0,1fr) clamp(240px,29vw,320px)}
@@ -449,7 +449,7 @@ input.kode-tv{font-size:clamp(17px,4.6vw,22px)}
 <section id="displaytv" class="layar-akun">
  <div class="card">
   <h1>Display TV</h1>
-  <p>Cukup masukkan <b>Token Verifikasi Display</b> yang di-generate di akun Anda. Sistem mengenali akunnya dan bahan display unit Anda tampil otomatis. Login sekali, TV mengingatnya.</p>
+  <p>Cukup masukkan <b>Token Verifikasi Display 4 karakter</b> yang di-generate di akun Anda. Sistem mengenali akunnya dan bahan display unit Anda tampil otomatis. Login sekali, TV mengingatnya.</p>
   <div class="tabs">
     <button class="aktif" onclick="layar('displaytv')">Display TV</button>
     <button onclick="layar('login')">Login Browser</button>
@@ -457,11 +457,12 @@ input.kode-tv{font-size:clamp(17px,4.6vw,22px)}
     <button onclick="layar('superlogin')">Super Admin</button>
   </div>
   <div id="display-pesan"></div><div id="backend-pesan"></div>
-  <label>Token Verifikasi Display</label>
-  <input type="password" id="kode-tv" class="kode-tv" placeholder="mis. DSP-XXXX-XXXX-XXXX" autocomplete="off"
+  <label>Token Verifikasi Display (4 karakter)</label>
+  <input type="text" id="kode-tv" class="kode-tv" placeholder="mis. K7P9" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false"
+   oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)"
    onkeydown="if(event.key==='Enter')masukDisplay()">
   <button class="btn" onclick="masukDisplay()">Tampilkan Display</button>
-  <p class="hint" id="hint-token">Token Verifikasi di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Token bisa dibuat ulang; token lama langsung tidak berlaku.<br>
+  <p class="hint" id="hint-token">Token 4 karakter di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Token bisa dibuat ulang; token lama langsung tidak berlaku.<br>
   Untuk input data, gunakan tab <b>Login Browser</b> dengan username + password.</p>
  </div>
 </section>
@@ -669,7 +670,7 @@ input.kode-tv{font-size:clamp(17px,4.6vw,22px)}
   <div class="panel"><h2>Informasi &amp; running text</h2><div id="a-info"></div></div>
 
   <div class="panel"><h2>Token Verifikasi Display TV</h2>
-   <p class="editor-sub">Di TV cukup masukkan <b>token ini</b>, tanpa username dan tanpa sandi. Bahan display unit ini tampil otomatis dan TV mengingat loginnya.</p>
+   <p class="editor-sub">Di TV cukup masukkan <b>token 4 karakter ini</b>, tanpa username dan tanpa sandi. Bahan display unit ini tampil otomatis dan TV mengingat loginnya.</p>
    <div class="token-besar" id="token-saya">Memuat token...</div>
    <div class="aksi" style="justify-content:center">
     <button class="btn kecil" onclick="salinToken()">Salin Token</button>
@@ -832,17 +833,16 @@ async function masuk(){
 
 function pesanDisplay(html,kelas){$('display-pesan').innerHTML=html?`<div class="pesan ${kelas}">${html}</div>`:'';}
 async function masukDisplay(){
- const kode=$('kode-tv').value.trim();
- if(!kode){pesanDisplay('Masukkan Token Verifikasi Display akun Anda.','tolak');return;}
- if(!/^DSP-/i.test(kode)){pesanDisplay('Di TV cukup Token Verifikasi Display akun Anda (format DSP-XXXX-XXXX-XXXX), bukan username atau sandi. Token ada di Panel Admin akun Anda dan dapat dilihat Super Admin.','tolak');return;}
+ const kode=$('kode-tv').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(kode.length!==4){pesanDisplay('Masukkan Token Verifikasi Display <b>4 karakter</b> akun Anda, bukan username atau sandi. Token ada di Panel Admin akun Anda dan dapat dilihat Super Admin.','tolak');return;}
  pesanDisplay('Memeriksa token...','tunggu');
  try{
-  if(backendVersi>=5){
+  if(backendVersi>=7){
    const j=await api({action:'display_login',kode});
    sesi={username:j.akun.username,token:j.token,legacy:false};
    akunAktif=normalAkun(j.akun);data=j.data;tokenDisplaySaya='';
   }else{
-   throw new Error('Backend token belum aktif. Hubungi Super Admin.');
+   throw new Error('Token 4 karakter aktif sesudah backend versi 7 di-deploy. Hubungi Super Admin.');
    await api({action:'login',token:kode});
    const j=await apiGet('load');
    sesi={username:'fisip',token:'',legacy:true};passwordLegacyMemori=kode;
@@ -1571,7 +1571,7 @@ document.addEventListener('keydown',e=>{
  }else if(diAdmin&&(e.key==='Escape'))tampilDisplay();
 });
 ['e-tema','e-judul','e-isi','e-gaya'].forEach(id=>$(id).addEventListener('input',perbaruiPreview));
-if(MODE_APK){document.body.classList.add('mode-apk');const g=$('btn-ganti');if(g)g.textContent='Ganti Token';const h=$('hint-token');if(h)h.innerHTML='Token Verifikasi di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Untuk input data, daftar akun, dan Super Admin gunakan versi web dari browser.';}
+if(MODE_APK){document.body.classList.add('mode-apk');const g=$('btn-ganti');if(g)g.textContent='Ganti Token';const h=$('hint-token');if(h)h.innerHTML='Token Verifikasi 4 karakter di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Untuk input data, daftar akun, dan Super Admin gunakan versi web dari browser.';}
 jam();setInterval(jam,1000);setInterval(()=>cekUpdate(false),30*60*1000);
 const adaSesi=muatSesi();
 cekBackend().then(async()=>{

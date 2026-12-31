@@ -1,5 +1,5 @@
 // Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 6.
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 7.
 // Satu spreadsheet induk, data tiap unit terpisah:
 //   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
 // Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
@@ -45,7 +45,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:6, multiAkun:true, tokenDisplay:true, dashboardAkunLengkap:true,
+      ok:true, app:'display-informasi-smart-tv', versi:7, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -146,9 +146,7 @@ function pastikanStruktur_(ss) {
     simpanAkun_(fisip);
   }
   pastikanSheetUnit_(ss, fisip);
-  semuaAkun_().forEach(function (a) {
-    if (a.status === 'Disetujui') pastikanToken_(a);
-  });
+  semuaAkun_().forEach(function (a) { pastikanToken_(a); });
   // Migrasi data lama ke sheet FISIP hanya bila sheet unit masih kosong.
   const shFlyer = sheet_(ss, 'Flyer_FISIP');
   if (shFlyer.getLastRow() <= 1 && sheet_(ss, 'Flyer').getLastRow() > 1) {
@@ -406,6 +404,7 @@ function daftarAkun_(b) {
     passwordHash:hashPassword_(password, salt), salt:salt,
     tanggalDaftar:tanggalHariIni_(), disetujuiOleh:'', tanggalDisetujui:'', tokenHash:'', tokenSalt:'', tokenVersi:1, baris:0 };
   sheet_(spreadsheet_(), 'Akun').appendRow(barisAkun_(a));
+  pastikanToken_(cariAkun_(username));
   return akunPublik_(a);
 }
 function loginAkun_(b) {
@@ -463,23 +462,46 @@ function toggleAkun_(b) {
 
 
 /* ---------------- TOKEN VERIFIKASI DISPLAY ---------------- */
-// Token unik per akun, diturunkan dari rahasia server + username + versi token,
-// sehingga bisa ditampilkan lagi di Panel Admin/Super Admin. Yang disimpan di
-// sheet Akun hanya hash + salt token, bukan token aslinya. Membuat ulang token
-// menaikkan TokenVersi: token lama dan sesi TV lama tidak berlaku lagi.
+// Token cukup 4 karakter, unik per akun, mudah diketik di TV. Alfabetnya
+// menghindari karakter membingungkan (tanpa I, L, O, 0, 1). Token diturunkan
+// dari rahasia server + username + versi token, sehingga bisa ditampilkan
+// lagi di Panel Admin/Super Admin. Yang disimpan di sheet Akun hanya hash +
+// salt token, bukan token aslinya. Membuat ulang token menaikkan TokenVersi:
+// token lama dan sesi TV lama tidak berlaku lagi. Token panjang format lama
+// (DSP-XXXX-XXXX-XXXX) tidak berlaku lagi sejak backend versi 7: setup()
+// men-generate ulang token semua akun menjadi 4 karakter.
+const TOKEN_ALFABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function tokenUntukAkun_(a) {
   const tanda = Utilities.computeHmacSha256Signature(
-    'display-token:' + a.username + ':' + (a.tokenVersi || 1), rahasiaSesi_(), Utilities.Charset.UTF_8);
-  const bersih = Utilities.base64EncodeWebSafe(tanda).replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  const inti = (bersih + 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789').slice(0, 12);
-  return 'DSP-' + inti.slice(0, 4) + '-' + inti.slice(4, 8) + '-' + inti.slice(8, 12);
+    'display-token-4:' + a.username + ':' + (a.tokenVersi || 1), rahasiaSesi_(), Utilities.Charset.UTF_8);
+  let token = '';
+  for (let i = 0; i < 4; i++) {
+    const byte = tanda[i] < 0 ? tanda[i] + 256 : tanda[i];
+    token += TOKEN_ALFABET.charAt(byte % TOKEN_ALFABET.length);
+  }
+  return token;
 }
 function tokenNormal_(kode) {
   return String(kode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
+// Pastikan token akun ini tidak sama dengan token akun lain. Bila kandidat
+// 4 karakter bentrok, TokenVersi dinaikkan sampai dapat token yang unik.
+function tokenUnik_(a) {
+  const dipakai = {};
+  semuaAkun_().forEach(function (lain) {
+    if (lain.username !== a.username) dipakai[tokenUntukAkun_(lain)] = true;
+  });
+  let token = tokenUntukAkun_(a), coba = 0;
+  while (dipakai[token] && coba < 500) {
+    a.tokenVersi = (a.tokenVersi || 1) + 1;
+    token = tokenUntukAkun_(a);
+    coba++;
+  }
+  return token;
+}
 function pastikanToken_(a) {
   if (!a) return a;
-  const token = tokenUntukAkun_(a);
+  const token = tokenUnik_(a);
   if (!a.tokenHash || !a.tokenSalt || hashPassword_(tokenNormal_(token), a.tokenSalt) !== a.tokenHash) {
     a.tokenSalt = Utilities.getUuid();
     a.tokenHash = hashPassword_(tokenNormal_(token), a.tokenSalt);
@@ -488,8 +510,9 @@ function pastikanToken_(a) {
   return a;
 }
 function cocokToken_(a, kode) {
-  if (!a.tokenHash || !a.tokenSalt) return false;
-  return hashPassword_(tokenNormal_(kode), a.tokenSalt) === a.tokenHash;
+  const normal = tokenNormal_(kode);
+  if (normal.length !== 4 || !a.tokenHash || !a.tokenSalt) return false;
+  return hashPassword_(normal, a.tokenSalt) === a.tokenHash;
 }
 function cocokPassword_(a, password) {
   if (a.passwordHash && a.salt) return hashPassword_(password, a.salt) === a.passwordHash;
@@ -505,8 +528,9 @@ function resetTokenAkun_(username, olehSuper) {
   if (!a) throw new Error('Akun tidak ditemukan.');
   if (!olehSuper && a.status !== 'Disetujui') throw new Error('Token Verifikasi hanya untuk akun yang sudah disetujui Super Admin.');
   a.tokenVersi = (a.tokenVersi || 1) + 1;
+  const tokenBaru = tokenUnik_(a);
   a.tokenSalt = Utilities.getUuid();
-  a.tokenHash = hashPassword_(tokenNormal_(tokenUntukAkun_(a)), a.tokenSalt);
+  a.tokenHash = hashPassword_(tokenNormal_(tokenBaru), a.tokenSalt);
   simpanAkun_(a);
   const hasil = { ok:true, tokenDisplay:tokenUntukAkun_(a), akun:akunPublik_(a),
     pesan:'Token Verifikasi Display baru dibuat. Token lama tidak berlaku lagi; masukkan token baru di TV.' };
@@ -514,25 +538,20 @@ function resetTokenAkun_(username, olehSuper) {
   else hasil.token = buatSesi_(a.username, 'user', a.tokenVersi);
   return hasil;
 }
-// Login TV/display: cukup sandi user ATAU Token Verifikasi akun, tanpa username.
+// Login TV/display: cukup Token Verifikasi 4 karakter akun, tanpa username
+// dan tanpa sandi. Sistem mengenali akunnya dari token yang unik per akun.
 function loginDisplay_(b) {
   pastikanStruktur_();
-  const kode = String(b.kode || b.sandi || b.password || '').trim();
-  if (!kode) throw new Error('Masukkan sandi user atau Token Verifikasi Display akun Anda.');
-  const daftar = semuaAkun_();
-  let cocok = daftar.filter(function (a) { return a.status === 'Disetujui' && cocokToken_(a, kode); });
-  let lewat = 'token';
-  if (!cocok.length) {
-    cocok = daftar.filter(function (a) { return cocokPassword_(a, kode); });
-    lewat = 'sandi';
-  }
-  if (!cocok.length) throw new Error('Sandi atau Token Verifikasi tidak dikenali. Periksa kembali, atau lihat Token Verifikasi di Panel Admin akun Anda.');
-  if (cocok.length > 1) throw new Error('Sandi itu dipakai lebih dari satu akun. Gunakan Token Verifikasi Display akun Anda.');
+  const kode = tokenNormal_(b.kode || b.tokenDisplay || '');
+  if (kode.length !== 4) throw new Error('Masukkan Token Verifikasi Display 4 karakter akun Anda. Token ada di Panel Admin akun Anda dan dapat dilihat Super Admin.');
+  const cocok = semuaAkun_().filter(function (a) { return cocokToken_(a, kode); });
+  if (!cocok.length) throw new Error('Token Verifikasi tidak dikenali. Periksa kembali 4 karakter token di Panel Admin akun Anda atau tanyakan Super Admin.');
+  if (cocok.length > 1) throw new Error('Token Verifikasi bentrok. Hubungi Super Admin untuk membuat ulang token akun Anda.');
   const a = akunWajibAktif_(cocok[0].username);
   pastikanSheetUnit_(spreadsheet_(), a);
   pastikanToken_(a);
   const data = denganBroadcast_(bacaUnit_(a.username, true));
-  return { ok:true, login:true, lewat:lewat, token:buatSesi_(a.username, 'user', a.tokenVersi),
+  return { ok:true, login:true, lewat:'token', token:buatSesi_(a.username, 'user', a.tokenVersi),
     akun:akunPublik_(a), data:data };
 }
 
