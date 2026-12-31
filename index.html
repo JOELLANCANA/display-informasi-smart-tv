@@ -736,11 +736,26 @@ let infoUpdate={versi:'',url:''};
 let tokenDisplaySaya='';
 
 function toast(pesan){const t=$('toast');t.textContent=pesan;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+const AKSI_ULANG_AMAN={display_login:1,display_load:1,load:1,accounts:1};
 async function api(body){
- const r=await fetch(ENDPOINT_BAWAAN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
- const j=await r.json();
- if(!j.ok)throw new Error(j.error||'Permintaan ke server gagal');
- return j;
+ const bolehUlang=!!AKSI_ULANG_AMAN[body.action];
+ let galatTerakhir=null;
+ for(let coba=0;coba<(bolehUlang?2:1);coba++){
+  const kendali=('AbortController' in window)?new AbortController():null;
+  const batas=kendali?setTimeout(()=>kendali.abort(),25000):null;
+  try{
+   const r=await fetch(ENDPOINT_BAWAAN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:kendali?kendali.signal:undefined});
+   const j=await r.json();
+   if(!j.ok)throw new Error(j.error||'Permintaan ke server gagal');
+   return j;
+  }catch(e){
+   galatTerakhir=e;
+   // Error dari server (token salah dll) tidak diulang; hanya jaringan/timeout.
+   if(e&&e.message&&!/fetch|network|abort|timed? ?out|load failed/i.test(e.message))throw e;
+   if(coba===0&&bolehUlang)await new Promise(r=>setTimeout(r,800));
+  }finally{if(batas)clearTimeout(batas);}
+ }
+ throw new Error('Server lama merespons. Periksa internet TV lalu coba lagi.'+(galatTerakhir?' ('+galatTerakhir.message+')':''));
 }
 async function apiGet(action){
  const r=await fetch(ENDPOINT_BAWAAN+'?action='+encodeURIComponent(action)+'&t='+Date.now(),{cache:'no-store'});
@@ -779,11 +794,18 @@ function muatSesi(){
  }catch(e){}
  return false;
 }
-async function cekBackend(){
+let janjiBackend=null;
+function cekBackend(){
+ if(janjiBackend)return janjiBackend;
+ janjiBackend=cekBackendSebenarnya().finally(()=>{janjiBackend=null;});
+ return janjiBackend;
+}
+async function cekBackendSebenarnya(){
  try{
   const h=await apiGet('health'); backendVersi=Number(h.versi)||0;
   if(backendVersi>=3){
-   const j=await api({action:'accounts'}); akunPublik=(j.akun||[]).map(normalAkun);
+   // Mode APK hanya token: daftar akun tidak perlu dimuat (lebih cepat).
+   if(!MODE_APK){const j=await api({action:'accounts'}); akunPublik=(j.akun||[]).map(normalAkun);}
    $('backend-pesan').innerHTML='';
   }else{
    akunPublik=[normalAkun({username:'fisip',unit:'Fakultas Ilmu Sosial dan Ilmu Pemerintahan',header:'UIN Ar-Raniry Banda Aceh',warna:'#0a7a4b',status:'Disetujui',aktif:true})];
@@ -832,11 +854,19 @@ async function masuk(){
 }
 
 function pesanDisplay(html,kelas){$('display-pesan').innerHTML=html?`<div class="pesan ${kelas}">${html}</div>`:'';}
+let sedangMasukDisplay=false;
 async function masukDisplay(){
+ if(sedangMasukDisplay)return;
  const kode=$('kode-tv').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
  if(kode.length!==4){pesanDisplay('Masukkan Token Verifikasi Display <b>4 karakter</b> akun Anda, bukan username atau sandi. Token ada di Panel Admin akun Anda dan dapat dilihat Super Admin.','tolak');return;}
- pesanDisplay('Memeriksa token...','tunggu');
+ sedangMasukDisplay=true;
+ const tombol=document.querySelector('#displaytv .btn'); if(tombol)tombol.disabled=true;
+ const mulai=Date.now();
+ const kabar=()=>{const dtk=Math.round((Date.now()-mulai)/1000);
+  pesanDisplay('Memeriksa token...'+(dtk>=2?' ('+dtk+' detik)':'')+(dtk>=7?' Server sedang bangun, mohon tunggu sebentar.':''),'tunggu');};
+ kabar(); const detak=setInterval(kabar,1000);
  try{
+  if(!backendVersi)await cekBackend();
   if(backendVersi>=7){
    const j=await api({action:'display_login',kode});
    sesi={username:j.akun.username,token:j.token,legacy:false};
@@ -851,6 +881,7 @@ async function masukDisplay(){
   }
   $('kode-tv').value='';idx=0;simpanSesi();pesanDisplay('','ok');tampilDisplay();mulaiRefresh();
  }catch(e){pesanDisplay(esc(e.message),'tolak');}
+ finally{clearInterval(detak);sedangMasukDisplay=false;if(tombol)tombol.disabled=false;}
 }
 function gambarTokenSaya(){
  const el=$('token-saya');if(!el)return;
@@ -1158,8 +1189,10 @@ function putarFlyer(ulang){
  if(list.length>1)timer=setInterval(()=>{idx=(idx+1)%list.length;putarFlyer();},durasi);
 }
 function geserFlyer(arah){const n=flyerAktif().length;if(!n)return;idx=((idx+arah)%n+n)%n;putarFlyer();}
+let sedangRefresh=false;
 async function refreshData(){
- if(!sesi)return;
+ if(!sesi||sedangRefresh)return;
+ sedangRefresh=true;
  try{
   if(backendVersi>=3){
    const j=await api({action:'display_load',username:sesi.username,token:sesi.token||''});
@@ -1174,6 +1207,7 @@ async function refreshData(){
   if(!$('display').classList.contains('hidden'))renderDisplay();
   gabungInfoUpdate(data&&data.setting?data.setting.versi_apk:'',data&&data.setting?data.setting.url_apk:'');
  }catch(e){/* data terakhir tetap tampil */}
+ finally{sedangRefresh=false;}
 }
 function mulaiRefresh(){clearInterval(timerRefresh);timerRefresh=setInterval(refreshData,30000);}
 function fullscreenTV(){

@@ -124,3 +124,19 @@ UPDATE BACKEND v7 - TOKEN VERIFIKASI 4 KARAKTER:
 - Deploy backend: paste Code.gs v7, jalankan setup(), lalu Deploy
   New version Anyone. URL /exec tetap. APK token-saja otomatis memuat
   versi web live terbaru tanpa download ulang.
+
+UPDATE BACKEND v8 - PEMERIKSAAN TOKEN LEBIH CEPAT:
+- Penyebab lambat v7: setiap request menjalankan setup/format ulang sheet,
+  hash token 500 putaran untuk tiap akun, dan semua request (termasuk
+  refresh TV tiap 30 detik) antre di satu lock. Token salah terukur
+  8,7-11,4 detik di endpoint live.
+- v8: daftar akun di-cache 60 detik (diperbarui otomatis saat akun
+  diubah dari aplikasi), token dicek langsung, struktur sheet tidak
+  diformat ulang tiap request, aksi baca display tanpa lock.
+- Edit manual langsung di sheet Akun tampil paling lambat 60 detik.
+- Frontend menampilkan progres detik saat memeriksa token, tombol tidak
+  bisa diklik berulang, timeout 25 detik dengan 1x coba ulang otomatis
+  untuk gangguan jaringan.
+- Deploy backend: paste Code.gs v8, jalankan setup(), lalu Deploy
+  New version Anyone. URL /exec tetap. Token 4 karakter tidak berubah,
+  TV tidak perlu memasukkan token lagi.
