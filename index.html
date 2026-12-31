@@ -123,6 +123,26 @@
   .toast.show{transform:translateX(-50%) translateY(0)}
   .switch{display:flex;align-items:center;gap:10px;font-weight:700;margin-top:14px}
   .switch input{width:20px;height:20px;accent-color:var(--emerald)}
+  /* ============ LOGIN ADMIN ============ */
+  #login{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:22px 16px;
+    background:radial-gradient(1000px 600px at 85% -10%,rgba(201,162,39,.22),transparent 60%),
+    linear-gradient(135deg,#051b13,#07301f 55%,#04150e)}
+  .login-card{width:100%;max-width:430px;background:#fff;border-radius:26px;padding:34px 30px 28px;
+    box-shadow:0 30px 80px rgba(0,0,0,.45);text-align:center}
+  .login-logo{width:74px;height:74px;margin:0 auto 16px;border-radius:50%;
+    background:linear-gradient(145deg,var(--gold-soft),var(--gold));color:#17301f;
+    display:flex;align-items:center;justify-content:center;font-size:34px;
+    border:3px solid rgba(11,107,79,.25)}
+  .login-card h1{font-size:25px;color:var(--emerald-dark);line-height:1.2}
+  .login-card p{color:var(--muted);margin:9px 0 20px;line-height:1.55;font-size:15px}
+  .login-card label{text-align:left}
+  .login-card input[type=password]{font-size:20px;text-align:center;letter-spacing:.35em;padding:14px}
+  .login-card input[type=password]::placeholder{letter-spacing:normal;font-size:16px}
+  .login-card .btn{width:100%;justify-content:center;margin-top:16px;padding:14px 18px;font-size:16px}
+  .login-card .btn.kembali{background:#eef3f0}
+  .login-error{display:none;background:#fdecec;color:#a11d1d;border:1px solid #f3c2c2;
+    border-radius:12px;padding:11px 13px;margin-top:14px;font-size:14px;line-height:1.45;text-align:left}
+  .login-error.show{display:block}
 </style>
 </head>
 <body>
@@ -163,6 +183,20 @@
   </footer>
 </section>
 
+<!-- ================= LOGIN ADMIN ================= -->
+<section id="login" class="hidden">
+  <form class="login-card" id="form-login">
+    <div class="login-logo">🔐</div>
+    <h1>Login Admin</h1>
+    <p>Masukkan password admin untuk membuka Panel Admin Display TV.</p>
+    <label for="login-password">Password admin</label>
+    <input type="password" id="login-password" placeholder="Masukkan password" autocomplete="current-password" required>
+    <div class="login-error" id="login-error" role="alert"></div>
+    <button class="btn primary" id="btn-login" type="submit">Masuk Panel Admin</button>
+    <button class="btn kembali" id="btn-login-kembali" type="button">📺 Kembali ke Display</button>
+  </form>
+</section>
+
 <!-- ================= ADMIN ================= -->
 <section id="admin" class="hidden">
   <div class="admin-wrap">
@@ -174,6 +208,7 @@
       <div class="row">
         <button class="btn gold" id="btn-lihat" type="button">📺 Lihat Display</button>
         <button class="btn" id="btn-reset" type="button">↺ Contoh Awal</button>
+        <button class="btn danger" id="btn-logout" type="button">🔒 Keluar</button>
       </div>
     </div>
 
@@ -230,8 +265,7 @@
           <p class="hint" style="margin-top:0">Data pengumuman/informasi disimpan di <b>Google Spreadsheet</b> (sheet <b>Flyer</b>, <b>Informasi</b>, <b>Pengaturan</b>) lewat Apps Script — bisa juga diedit langsung di spreadsheet. TV menarik data otomatis tiap 30 detik; perubahan admin terkirim otomatis.</p>
           <label>URL endpoint Apps Script (/exec)</label>
           <input type="url" id="d-endpoint" placeholder="https://script.google.com/macros/s/…/exec">
-          <label>Token admin (bila dipasang di Script Properties)</label>
-          <input type="password" id="d-token" placeholder="Kosongkan bila tidak memakai token" autocomplete="off">
+          <p class="hint">🔐 Anda sudah login sebagai admin — password login dipakai otomatis saat menyimpan ke Spreadsheet, tidak perlu menempel token terpisah.</p>
           <div class="row" style="margin-top:16px">
             <button class="btn primary" id="btn-drive-simpan" type="button">💾 Simpan Endpoint</button>
             <button class="btn" id="btn-drive-tarik" type="button">⬇ Tarik dari Spreadsheet</button>
@@ -290,7 +324,9 @@ const CONTOH={
 let data=muat();
 const ENDPOINT_BAWAAN='https://script.google.com/macros/s/AKfycbyUjUyGDzalQTkr6hQwDOXcxFTMFpzsq2KkM195JdNLmM5omzZ5swU6kHCT7Dgs4jIy3A/exec';
 let endpointDrive=localStorage.getItem('displayTV_endpoint')||ENDPOINT_BAWAAN;
-let tokenDrive=localStorage.getItem('displayTV_token')||'';
+let tokenDrive=''; // diisi dari password login admin, hanya selama sesi ini
+let sudahLogin=false, perubahanTertahan=false;
+localStorage.removeItem('displayTV_token');
 let menerapkanRemote=false, timerKirim=null;
 let indeks=0, timer=null, editId=null, temaPilih='emerald', gambarBaru='';
 
@@ -337,7 +373,16 @@ async function kirimDrive(senyap){
     if(!j.ok) throw new Error(j.error||'Gagal menyimpan ke Spreadsheet');
     statusDrive('Tersimpan di Google Spreadsheet ✔ '+new Date().toLocaleTimeString('id-ID')+'. TV lain berubah otomatis.');
     if(!senyap)toast('Terkirim ke Spreadsheet ✔');
-  }catch(e){ statusDrive('Gagal kirim ke Spreadsheet: '+e.message+' — perubahan aman di perangkat ini.'); }
+  }catch(e){
+    if(/token|password/i.test(e.message)){
+      statusDrive('Password admin salah — perubahan BELUM tersimpan ke Spreadsheet. Login ulang dengan password yang benar, lalu perubahan terkirim otomatis.');
+      toast('Password admin salah — belum tersimpan ke Spreadsheet');
+      sudahLogin=false; tokenDrive=''; perubahanTertahan=true;
+      tampilLogin('Password admin salah. Perubahan Anda belum tersimpan ke Spreadsheet — masukkan password yang benar, perubahan akan terkirim otomatis.');
+    }else{
+      statusDrive('Gagal kirim ke Spreadsheet: '+e.message+' — perubahan aman di perangkat ini.');
+    }
+  }
 }
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(pesan){
@@ -542,12 +587,71 @@ document.getElementById('f-import').onchange=e=>{
 };
 
 /* ---------- MODE & NAVIGASI ---------- */
+function tampilLogin(pesanError){
+  document.getElementById('login').classList.remove('hidden');
+  document.getElementById('admin').classList.add('hidden');
+  document.getElementById('display').classList.add('hidden');
+  document.body.style.background='#07120e';
+  const err=document.getElementById('login-error');
+  err.textContent=pesanError||'';
+  err.classList.toggle('show',!!pesanError);
+  const input=document.getElementById('login-password');
+  input.value='';
+  setTimeout(()=>input.focus(),60);
+  if(window.AndroidTV&&AndroidTV.setModeAdmin)AndroidTV.setModeAdmin(true);
+}
 function setMode(admin){
+  if(admin&&!sudahLogin){ tampilLogin(''); return; }
+  document.getElementById('login').classList.add('hidden');
   document.getElementById('admin').classList.toggle('hidden',!admin);
   document.getElementById('display').classList.toggle('hidden',admin);
   document.body.style.background=admin?'#f4f7f5':'#07120e';
+  if(window.AndroidTV&&AndroidTV.setModeAdmin)AndroidTV.setModeAdmin(admin);
   if(!admin) renderDisplay();
 }
+async function prosesLogin(password){
+  // Password login adalah ADMIN_TOKEN di Apps Script. Backend memeriksa
+  // token lebih dulu sebelum validasi data, jadi pemeriksaan ini memakai
+  // aksi save tanpa data: password salah ditolak backend, password benar
+  // berhenti di validasi data dan tidak ada yang tertulis ke Spreadsheet.
+  // (Backend baru juga mendukung aksi login; cara ini jalan di keduanya
+  // dengan satu kali permintaan.)
+  if(!endpointDrive) return true;
+  let j;
+  try{
+    const r=await fetch(endpointDrive,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({action:'save',token:password,data:null})});
+    j=await r.json();
+  }catch(e){
+    throw new Error('Tidak bisa terhubung ke server Spreadsheet. Periksa internet lalu coba lagi.');
+  }
+  if(j.ok||/tidak valid/i.test(j.error||'')) return true;
+  throw new Error(j.error||'Password admin salah');
+}
+document.getElementById('form-login').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const password=document.getElementById('login-password').value;
+  const btn=document.getElementById('btn-login');
+  btn.disabled=true; btn.textContent='Memeriksa…';
+  try{
+    await prosesLogin(password);
+    tokenDrive=password; sudahLogin=true;
+    document.getElementById('login-password').value='';
+    setMode(true);
+    toast('Login admin berhasil ✔');
+    if(perubahanTertahan){ perubahanTertahan=false; kirimDrive(false); }
+  }catch(err){
+    tampilLogin(/token|password/i.test(err.message)
+      ? 'Password admin salah. Coba lagi dengan password yang benar.'
+      : err.message);
+  }finally{
+    btn.disabled=false; btn.textContent='Masuk Panel Admin';
+  }
+});
+document.getElementById('btn-login-kembali').onclick=()=>{location.hash='';setMode(false);};
+document.getElementById('btn-logout').onclick=()=>{
+  sudahLogin=false; tokenDrive=''; location.hash=''; setMode(false); toast('Sudah keluar dari Panel Admin');
+};
 document.getElementById('btn-admin').onclick=()=>{location.hash='admin';setMode(true);};
 document.getElementById('btn-lihat').onclick=()=>{location.hash='';setMode(false);};
 document.getElementById('btn-full').onclick=()=>{
@@ -557,6 +661,7 @@ document.getElementById('btn-full').onclick=()=>{
 };
 document.addEventListener('keydown',e=>{
   if(!document.getElementById('admin').classList.contains('hidden'))return;
+  if(!document.getElementById('login').classList.contains('hidden'))return;
   if(e.key==='ArrowRight') tampil(indeks+1);
   if(e.key==='ArrowLeft') tampil(indeks-1);
   if(e.key.toLowerCase()==='f') document.getElementById('btn-full').click();
@@ -565,27 +670,22 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('storage',e=>{ if(e.key===KUNCI){data=muat();segarkan();} });
 
 document.getElementById('d-endpoint').value=endpointDrive;
-document.getElementById('d-token').value=tokenDrive;
 if(endpointDrive)statusDrive('Endpoint Spreadsheet tersimpan. Menarik data terbaru…');
 document.getElementById('btn-drive-simpan').onclick=()=>{
   endpointDrive=document.getElementById('d-endpoint').value.trim();
-  tokenDrive=document.getElementById('d-token').value;
   localStorage.setItem('displayTV_endpoint',endpointDrive);
-  localStorage.setItem('displayTV_token',tokenDrive);
   statusDrive(endpointDrive?'Endpoint tersimpan ✔':'Endpoint dihapus — mode lokal.');
   toast('Endpoint tersimpan ✔'); tarikDrive(false);
 };
 document.getElementById('btn-drive-tarik').onclick=()=>tarikDrive(false);
 document.getElementById('btn-drive-kirim').onclick=()=>{
   endpointDrive=document.getElementById('d-endpoint').value.trim();
-  tokenDrive=document.getElementById('d-token').value;
   localStorage.setItem('displayTV_endpoint',endpointDrive);
-  localStorage.setItem('displayTV_token',tokenDrive);
   kirimDrive(false);
 };
 renderTema(); aturJenis(); segarkan();
 if(endpointDrive)tarikDrive(true);
-setInterval(()=>{ if(document.getElementById('admin').classList.contains('hidden'))tarikDrive(true); },30000);
+setInterval(()=>{ if(document.getElementById('admin').classList.contains('hidden')&&document.getElementById('login').classList.contains('hidden'))tarikDrive(true); },30000);
 setMode(location.hash==='#admin');
 </script>
 </body>

@@ -58,6 +58,10 @@ function doPost(e) {
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (b.action === 'load') return json_({ ok: true, data: baca_(), updated: waktuUbah_() });
+    if (b.action === 'login') {
+      cekToken_(b);
+      return json_({ ok: true, login: true });
+    }
     if (b.action === 'save') {
       cekToken_(b);
       if (!b.data || !b.data.setting || !Array.isArray(b.data.items)) throw new Error('Data display tidak valid');
@@ -223,7 +227,7 @@ function waktuUbah_() {
 
 function cekToken_(b) {
   const token = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
-  if (token && String(b.token || '') !== token) throw new Error('Token admin salah');
+  if (token && String(b.token || '') !== token) throw new Error('Password admin salah');
 }
 
 function json_(obj) {

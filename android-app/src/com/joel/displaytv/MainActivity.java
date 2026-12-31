@@ -11,11 +11,20 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private volatile boolean modeAdmin = false;
+
+    // Dipanggil halaman web: true saat layar login/panel admin tampil,
+    // supaya tombol arah remote tidak mengganggu pengisian formulir.
+    public class JembatanTV {
+        @JavascriptInterface
+        public void setModeAdmin(boolean admin) { modeAdmin = admin; }
+    }
     private static final int REQ_FILE = 1001;
 
     @Override
@@ -34,6 +43,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
+        web.addJavascriptInterface(new JembatanTV(), "AndroidTV");
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -84,7 +94,7 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
-        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+        if (e.getAction() == KeyEvent.ACTION_DOWN && !modeAdmin) {
             switch (e.getKeyCode()) {
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                     web.evaluateJavascript("tampil(indeks-1)", null); return true;
@@ -102,8 +112,8 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         web.evaluateJavascript(
-            "(function(){var a=document.getElementById('admin');" +
-            "if(a&&!a.classList.contains('hidden')){location.hash='';setMode(false);return 'admin';}" +
+            "(function(){var a=document.getElementById('admin');var l=document.getElementById('login');" +
+            "if((a&&!a.classList.contains('hidden'))||(l&&!l.classList.contains('hidden'))){location.hash='';setMode(false);return 'admin';}" +
             "return 'display';})()",
             value -> { if (value != null && value.contains("display")) finish(); });
     }

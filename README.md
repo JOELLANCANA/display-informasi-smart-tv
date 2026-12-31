@@ -25,11 +25,14 @@ Langkah setup lengkap: `PETUNJUK-SPREADSHEET-DAN-APK.txt`.
 
 ## Web (Vercel)
 `index.html` di root — import repo ini ke Vercel, Framework Preset: Other.
-Panel Admin: tambahkan `#admin` di akhir URL.
+Panel Admin: tambahkan `#admin` di akhir URL, lalu login dengan
+password admin (password yang sama dengan `ADMIN_TOKEN` di Apps Script;
+password login dipakai otomatis saat menyimpan, tanpa tempel token).
 
 ## APK Android
 Source di `android-app/` (WebView fullscreen landscape, remote TV:
-◀ ▶ ganti slide, ▲ admin, ▼ display). Build tanpa Gradle:
+◀ ▶ ganti slide, ▲ login admin, ▼ display; di layar login/admin
+tombol arah remote bebas untuk navigasi formulir, Back kembali ke display). Build tanpa Gradle:
 
 ```bash
 cd android-app && ./build.sh   # perlu JDK 17 + Android SDK platform 34/build-tools 34

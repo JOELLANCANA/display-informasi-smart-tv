@@ -1,4 +1,4 @@
-DISPLAY INFORMASI SMART TV — DATABASE GOOGLE SPREADSHEET + APK v1.1
+DISPLAY INFORMASI SMART TV — DATABASE GOOGLE SPREADSHEET + APK v1.3
 
 Data pengumuman/informasi disimpan di Google Spreadsheet Joel
 (link spreadsheet menyusul dari Joel — backend memakai spreadsheet itu,
@@ -26,12 +26,14 @@ Sheet "Pengaturan" : Kunci | Nilai | Keterangan
    terisi contoh awal bila masih kosong.
 5. Deploy > New deployment > Web app:
    Execute as: Me | Who has access: Anyone > Deploy.
-6. Salin URL /exec, lalu di aplikasi: Panel Admin >
-   Database Google Spreadsheet > tempel URL (+ token) >
-   Simpan Endpoint > Kirim ke Spreadsheet.
-7. Di tiap Smart TV: pasang APK, buka Panel Admin sekali, tempel URL
-   endpoint yang sama > Simpan Endpoint. Sesudah itu TV menarik data
-   spreadsheet tiap 30 detik dan berubah otomatis.
+6. Salin URL /exec, lalu di aplikasi: buka Panel Admin, login dengan
+   password admin (password yang sama dengan ADMIN_TOKEN di atas) >
+   Database Google Spreadsheet > tempel URL > Simpan Endpoint >
+   Kirim ke Spreadsheet. Password login dipakai otomatis saat
+   menyimpan, tidak perlu menempel token terpisah.
+7. Di tiap Smart TV: pasang APK. Endpoint bawaan sudah terpasang,
+   TV langsung menarik data spreadsheet tiap 30 detik dan berubah
+   otomatis. Untuk mengubah isi dari TV: remote atas > login admin.
 
 Tanpa endpoint, aplikasi tetap jalan lokal (data di perangkat itu saja).
 
@@ -52,5 +54,6 @@ Tanpa endpoint, aplikasi tetap jalan lokal (data di perangkat itu saja).
 - HP Android: buka file APK > izinkan instal dari sumber ini > Install.
 - Smart TV / Android TV: kirim APK lewat flashdisk atau file manager,
   buka file APK > izinkan sumber tidak dikenal > Install.
-- Remote TV: kiri/kanan ganti slide, atas Panel Admin,
-  bawah kembali ke Display, Back dari admin kembali ke Display.
+- Remote TV: kiri/kanan ganti slide, atas membuka Login Admin,
+  bawah kembali ke Display. Di layar login/panel admin tombol arah
+  bebas untuk navigasi formulir; Back kembali ke Display.
