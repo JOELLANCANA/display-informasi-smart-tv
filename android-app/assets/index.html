@@ -5,6 +5,8 @@
 *{box-sizing:border-box;margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif}
 body{background:#0b1f18;color:#fff;min-height:100vh}
 .hidden{display:none!important}
+/* MODE APK: hanya isi Token + display; tanpa Login Browser/Daftar/Super Admin/Admin Unit */
+body.mode-apk .tabs,body.mode-apk #login,body.mode-apk #daftar,body.mode-apk #menunggu,body.mode-apk #superlogin,body.mode-apk #superadmin,body.mode-apk #admin,body.mode-apk #btn-admin-unit{display:none!important}
 button{cursor:pointer}
 /* LAYAR AKUN (login / daftar / menunggu / super admin) */
 .layar-akun{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:28px 20px;background:radial-gradient(1000px 600px at 50% -10%,#14532d,#0b1f18)}
@@ -445,7 +447,7 @@ input.kode-tv{font-size:clamp(17px,4.6vw,22px)}
   <input type="password" id="kode-tv" class="kode-tv" placeholder="mis. DSP-XXXX-XXXX-XXXX" autocomplete="off"
    onkeydown="if(event.key==='Enter')masukDisplay()">
   <button class="btn" onclick="masukDisplay()">Tampilkan Display</button>
-  <p class="hint">Token Verifikasi di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Token bisa dibuat ulang; token lama langsung tidak berlaku.<br>
+  <p class="hint" id="hint-token">Token Verifikasi di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Token bisa dibuat ulang; token lama langsung tidak berlaku.<br>
   Untuk input data, gunakan tab <b>Login Browser</b> dengan username + password.</p>
  </div>
 </section>
@@ -581,7 +583,7 @@ input.kode-tv{font-size:clamp(17px,4.6vw,22px)}
   <aside><h3>● INFORMASI</h3><div id="d-info"></div></aside>
  </main>
  <footer><b>INFO</b><div class="marquee"><div id="d-running"></div></div></footer>
- <div class="tools"><button onclick="fullscreenTV()">Fullscreen</button><button onclick="tampilAdmin()">Admin Unit</button><button onclick="keluar()">Ganti Akun</button></div>
+ <div class="tools"><button onclick="fullscreenTV()">Fullscreen</button><button id="btn-admin-unit" onclick="tampilAdmin()">Admin Unit</button><button id="btn-ganti" onclick="keluar()">Ganti Akun</button></div>
 </section>
 
 <!-- ADMIN UNIT -->
@@ -703,6 +705,7 @@ input.kode-tv{font-size:clamp(17px,4.6vw,22px)}
 const ENDPOINT_BAWAAN='https://script.google.com/macros/s/AKfycbyUjUyGDzalQTkr6hQwDOXcxFTMFpzsq2KkM195JdNLmM5omzZ5swU6kHCT7Dgs4jIy3A/exec';
 const URL_UPDATE_JSON='https://raw.githubusercontent.com/JOELLANCAMA/display-informasi-smart-tv/main/update.json';
 const $=id=>document.getElementById(id);
+const MODE_APK=!!window.AndroidTV; /* APK: hanya Token + display. Web browser: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
@@ -722,6 +725,7 @@ async function apiGet(action){
  const j=await r.json(); if(!j.ok)throw new Error(j.error||'Gagal membaca server'); return j;
 }
 function layar(nama){
+ if(MODE_APK&&nama!=='displaytv'&&nama!=='display')nama='displaytv';
  ['displaytv','login','daftar','menunggu','superlogin','superadmin','display','admin'].forEach(id=>$(id).classList.toggle('hidden',id!==nama));
  document.body.style.background=(nama==='admin')?'#f4efe3':'#052e21';
  if(nama==='login')renderAkun();
@@ -1441,6 +1445,7 @@ function segarkanAdmin(){
  perbaruiPreview();
 }
 async function tampilAdmin(){
+ if(MODE_APK){tampilDisplay();return;}
  if(!sesi||!akunAktif){layar('login');return;}
  if(sesi.legacy&&!passwordLegacyMemori){
   layar('login');pesanLogin('Masukkan password akun FISIP untuk membuka Panel Admin. Display tetap jalan dengan akun yang tersimpan.','tunggu');
@@ -1512,11 +1517,12 @@ document.addEventListener('keydown',e=>{
  if(diDisplay){
   if(e.key==='ArrowRight')geserFlyer(1);
   else if(e.key==='ArrowLeft')geserFlyer(-1);
-  else if(e.key==='ArrowUp'||e.key.toLowerCase()==='a')tampilAdmin();
+  else if(e.key==='ArrowUp'||e.key.toLowerCase()==='a'){if(MODE_APK)keluar();else tampilAdmin();}
   else if(e.key.toLowerCase()==='f')fullscreenTV();
  }else if(diAdmin&&(e.key==='Escape'))tampilDisplay();
 });
 ['e-tema','e-judul','e-isi','e-gaya'].forEach(id=>$(id).addEventListener('input',perbaruiPreview));
+if(MODE_APK){document.body.classList.add('mode-apk');const g=$('btn-ganti');if(g)g.textContent='Ganti Token';const h=$('hint-token');if(h)h.innerHTML='Token Verifikasi di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Untuk input data, daftar akun, dan Super Admin gunakan versi web dari browser.';}
 jam();setInterval(jam,1000);setInterval(()=>cekUpdate(false),30*60*1000);
 const adaSesi=muatSesi();
 cekBackend().then(async()=>{

@@ -1,5 +1,5 @@
 {
-  "catatan": "v2.3: Tampilan responsif menyesuaikan rasio TV/monitor/tablet/smartphone portrait & landscape; kontrol dan indikator tidak menumpuk panel; layar TV cukup Token Verifikasi akun; token tiap akun terlihat di Panel Super Admin.",
+  "catatan": "v2.4: APK hanya layar isi Token Verifikasi Display lalu display unit itu (tanpa Login Browser/Daftar Akun/Super Admin/Admin Unit; Ganti Token tetap ada). Versi web browser tetap lengkap. Token langsung membaca flyer/informasi/running text unit + broadcast, update otomatis.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
-  "versi": "2.3"
+  "versi": "2.4"
 }

@@ -82,3 +82,11 @@ UPDATE v2.3 - RESPONSIF RASIO + TOKEN TV:
   masing-masing (tanpa username, tanpa sandi).
 - Token tiap akun dapat dilihat, disalin, dan dibuat ulang oleh Super Admin
   di Panel Super Admin, selain di Panel Admin akun itu sendiri.
+
+UPDATE v2.4 - APK HANYA TOKEN:
+- APK hanya layar isi Token Verifikasi Display, lalu display unit itu tampil
+  (flyer/informasi/running text unit + broadcast Super Admin, update otomatis
+  tiap 30 detik). Tidak ada Login Browser, Daftar Akun, Super Admin, dan
+  Admin Unit di APK. Tombol Ganti Token tetap ada (remote atas juga).
+- Versi web browser tetap lengkap: Display TV token, Login Browser,
+  Daftar Akun, Super Admin.

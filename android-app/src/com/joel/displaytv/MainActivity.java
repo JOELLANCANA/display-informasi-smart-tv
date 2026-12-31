@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
                 case KeyEvent.KEYCODE_DPAD_RIGHT:
                     web.evaluateJavascript("tampil(indeks+1)", null); return true;
                 case KeyEvent.KEYCODE_DPAD_UP:
-                    web.evaluateJavascript("location.hash='admin';setMode(true)", null); return true;
+                    web.evaluateJavascript("keluar()", null); return true; // APK: atas = Ganti Token
                 case KeyEvent.KEYCODE_DPAD_DOWN:
                     web.evaluateJavascript("location.hash='';setMode(false)", null); return true;
             }
@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         web.evaluateJavascript(
             "(function(){var a=document.getElementById('admin');var l=document.getElementById('login');" +
-            "if((a&&!a.classList.contains('hidden'))||(l&&!l.classList.contains('hidden'))){location.hash='';setMode(false);return 'admin';}" +
+            "if((a&&!a.classList.contains('hidden'))||(l&&!l.classList.contains('hidden'))){keluar();return 'admin';}" +
             "return 'display';})()",
             value -> { if (value != null && value.contains("display")) finish(); });
     }
