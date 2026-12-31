@@ -1,0 +1,4 @@
+*.apk
+*.zip
+android-app/build/
+sample/

@@ -1,0 +1,15 @@
+DISPLAY INFORMASI SMART TV — DEPLOY VERCEL
+
+Repo GitHub: https://github.com/JOELLANCANA/display-informasi-smart-tv
+(index.html di root, siap import)
+
+1. Vercel -> Add New -> Project -> Import repo display-informasi-smart-tv
+2. Framework Preset: Other -> Deploy (tanpa build command, tanpa output dir).
+3. Kirim URL .vercel.app yang muncul ke Asisten Loen untuk diverifikasi live.
+
+CARA PAKAI SESUDAH LIVE:
+- Smart TV: buka URL live di browser TV -> tombol Fullscreen.
+- Panel Admin: tambah #admin di akhir URL.
+- Database Google Drive: lihat PETUNJUK-DRIVE-DAN-APK.txt
+  (folder FISIP DATABSMART TV, file display-tv-data.json via Apps Script).
+  Tanpa endpoint Drive, data tersimpan lokal di perangkat yang sama.
