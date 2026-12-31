@@ -47,3 +47,9 @@ TV (login sekali saja):
 - Di TV buka aplikasi, pilih akun unit, isi password admin unit sekali.
 - Akun tersimpan di TV; sesudah itu semua bahan display unit otomatis
   muncul dan terupdate dari spreadsheet (tanpa login ulang).
+
+UPDATE v2.1 / BACKEND v4:
+- Panel Super Admin memuat ulang daftar pendaftar otomatis tiap 15 detik dan ada tombol Perbarui Daftar Pendaftar.
+- Super Admin: Reset Password (password sementara dikirim ke email pendaftaran user), Edit akun, Hapus akun (sheet unit diarsipkan ARSIP_). Akun FISIP utama tidak bisa dihapus.
+- User ganti password di Panel Admin unit > Ganti Password.
+- Deploy backend: paste Code.gs v4, jalankan izinKirimEmail() > Allow, lalu Deploy New version Anyone. URL /exec tetap.

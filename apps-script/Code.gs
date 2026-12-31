@@ -1,5 +1,5 @@
 // Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 3.
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 4.
 // Satu spreadsheet induk, data tiap unit terpisah:
 //   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
 // Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
@@ -9,7 +9,8 @@
 //   SPREADSHEET_ID       = ID spreadsheet database (sudah terpasang)
 //   ADMIN_TOKEN          = password admin FISIP lama (sudah terpasang;
 //                          saat setup() diubah menjadi hash akun fisip)
-//   SUPER_ADMIN_PASSWORD = password Super Admin pilihan Joel
+//   SUPER_ADMIN_PASSWORD = opsional; bila kosong, password Super Admin
+//                          memakai ADMIN_TOKEN lama yang sudah terpasang
 //                          (atau SUPER_ADMIN_HASH = SHA-256 hex password itu)
 //   SESSION_SECRET       = dibuat otomatis oleh setup() bila belum ada
 // Jangan kirim password/token lewat chat.
@@ -44,7 +45,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:3, multiAkun:true,
+      ok:true, app:'display-informasi-smart-tv', versi:4, multiAkun:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -89,6 +90,10 @@ function doPost(e) {
     if (action === 'super_list') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:daftarAkunSuper_() }); }
     if (action === 'super_decide') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:putuskanAkun_(b) }); }
     if (action === 'super_toggle') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:toggleAkun_(b) }); }
+    if (action === 'super_reset') { sesiWajib_(b.token, 'super'); return json_(resetPasswordAkun_(b)); }
+    if (action === 'super_edit') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:editAkun_(b) }); }
+    if (action === 'super_delete') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:hapusAkun_(b) }); }
+    if (action === 'change_password') { const sesi=sesiWajib_(b.token,'user'); return json_(gantiPasswordSendiri_(sesi.username,b)); }
     return json_({ ok:false, error:'Aksi tidak dikenal' });
   } catch (err) { return json_({ ok:false, error:String(err.message || err) }); }
   finally { lock.releaseLock(); }
@@ -103,11 +108,11 @@ function setup() {
     props.setProperty('SESSION_SECRET', Utilities.getUuid() + Utilities.getUuid());
   }
   pastikanStruktur_(ss);
-  const superSiap = !!(props.getProperty('SUPER_ADMIN_PASSWORD') || props.getProperty('SUPER_ADMIN_HASH'));
+  const superSiap = !!(props.getProperty('SUPER_ADMIN_PASSWORD') || props.getProperty('SUPER_ADMIN_HASH') || props.getProperty('ADMIN_TOKEN'));
   return 'Database multi-akun siap: ' + ss.getName() +
     ' - sheet Akun, Flyer_FISIP, Informasi_FISIP, Pengaturan_FISIP. ' +
     (superSiap ? 'Password Super Admin sudah terpasang.' :
-      'PERINGATAN: SUPER_ADMIN_PASSWORD belum dipasang di Script Properties, Super Admin belum bisa login.') +
+      'PERINGATAN: SUPER_ADMIN_PASSWORD dan ADMIN_TOKEN belum terpasang, Super Admin belum bisa login.') +
     ' URL: ' + ss.getUrl();
 }
 
@@ -200,7 +205,7 @@ function akunDariBaris_(r, i) {
   return {
     username:usernameBersih_(r[0]), unit:String(r[1] || ''), pj:String(r[2] || ''),
     kontak:String(r[3] || ''), header:String(r[4] || ''), warna:String(r[5] || '#0a7a4b'),
-    status:String(r[6] || 'Menunggu'), aktif:aktif_(r[7]),
+    status:statusNormal_(r[6]), aktif:aktif_(r[7]),
     passwordHash:String(r[8] || ''), salt:String(r[9] || ''),
     tanggalDaftar:tanggalTeks_(r[10]), disetujuiOleh:String(r[11] || ''),
     tanggalDisetujui:tanggalTeks_(r[12]), baris:i + 2
@@ -240,6 +245,110 @@ function daftarAkunSuper_() {
       tanggalDaftar:a.tanggalDaftar, disetujuiOleh:a.disetujuiOleh,
       tanggalDisetujui:a.tanggalDisetujui };
   });
+}
+function statusNormal_(v) {
+  const t = String(v || '').trim().toLowerCase();
+  if (t.indexOf('setuju') >= 0 && t.indexOf('menunggu') < 0) return 'Disetujui';
+  if (t.indexOf('tolak') >= 0) return 'Ditolak';
+  return 'Menunggu';
+}
+function emailDariKontak_(kontak) {
+  const m = String(kontak || '').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+  return m ? m[0] : '';
+}
+function passwordSementara_() {
+  const huruf = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let hasil = '';
+  for (let i = 0; i < 10; i++) hasil += huruf.charAt(Math.floor(Math.random() * huruf.length));
+  return hasil;
+}
+// Jalankan sekali di editor Apps Script agar izin kirim email diberikan.
+function izinKirimEmail() {
+  return 'Sisa kuota email hari ini: ' + MailApp.getRemainingDailyQuota();
+}
+function resetPasswordAkun_(b) {
+  pastikanStruktur_();
+  const a = cariAkun_(b.username);
+  if (!a) throw new Error('Akun tidak ditemukan.');
+  const email = emailDariKontak_(a.kontak);
+  if (!email) throw new Error('Email user tidak ditemukan pada data pendaftaran akun ' + a.username + '. Edit akun dan isi email yang benar dulu, password belum direset.');
+  const sementara = passwordSementara_();
+  a.salt = Utilities.getUuid();
+  a.passwordHash = hashPassword_(sementara, a.salt);
+  simpanAkun_(a);
+  let terkirim = false, pesan = '';
+  try {
+    MailApp.sendEmail({
+      to: email,
+      subject: 'Password Baru Akun Display TV - ' + a.unit,
+      body: 'Assalamualaikum ' + a.pj + ',\n\n' +
+        'Password akun Display Informasi TV unit ' + a.unit + ' telah direset oleh Super Admin.\n\n' +
+        'Username: ' + a.username + '\n' +
+        'Password sementara: ' + sementara + '\n\n' +
+        'Silakan login di https://joellancana.github.io/display-informasi-smart-tv/ ' +
+        'lalu segera ganti password melalui menu Ganti Password di Panel Admin unit.\n\n' +
+        'Wassalamualaikum.'
+    });
+    terkirim = true;
+    pesan = 'Password sementara terkirim ke email ' + email;
+  } catch (e) {
+    pesan = 'Password sudah direset, tetapi email gagal terkirim ke ' + email + ': ' + String(e.message || e);
+  }
+  return { ok:true, terkirim:terkirim, email:email, pesan:pesan, akun:daftarAkunSuper_() };
+}
+function editAkun_(b) {
+  pastikanStruktur_();
+  const a = cariAkun_(b.username);
+  if (!a) throw new Error('Akun tidak ditemukan.');
+  a.unit = teksBersih_(b.unit, 120) || a.unit;
+  a.pj = teksBersih_(b.pj, 120) || a.pj;
+  a.kontak = teksBersih_(b.kontak, 120) || a.kontak;
+  a.header = teksBersih_(b.header, 120) || a.header;
+  a.warna = warnaBersih_(b.warna || a.warna);
+  const status = statusNormal_(b.status || a.status);
+  a.status = status;
+  a.aktif = status === 'Disetujui' && (b.aktif === true || String(b.aktif).toUpperCase() === 'YA');
+  if (status === 'Disetujui' && !a.tanggalDisetujui) {
+    a.disetujuiOleh = 'Super Admin'; a.tanggalDisetujui = tanggalHariIni_();
+  }
+  simpanAkun_(a);
+  if (a.status === 'Disetujui') pastikanSheetUnit_(spreadsheet_(), a, true);
+  return daftarAkunSuper_();
+}
+function hapusAkun_(b) {
+  pastikanStruktur_();
+  const a = cariAkun_(b.username);
+  if (!a) throw new Error('Akun tidak ditemukan.');
+  if (a.username === 'fisip') throw new Error('Akun FISIP utama tidak bisa dihapus.');
+  const ss = spreadsheet_();
+  // Arsipkan sheet unit dengan mengganti nama, tidak menghapus datanya.
+  ['Flyer','Informasi','Pengaturan'].forEach(function (jenis) {
+    const sh = ss.getSheetByName(namaSheetUnit_(jenis, a.username));
+    if (sh) {
+      let namaBaru = 'ARSIP_' + namaSheetUnit_(jenis, a.username) + '_' +
+        Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMddHHmm');
+      if (ss.getSheetByName(namaBaru)) namaBaru += '_' + Math.floor(Math.random() * 1000);
+      sh.setName(namaBaru.slice(0, 100));
+    }
+  });
+  sheet_(ss, 'Akun').deleteRow(a.baris);
+  return daftarAkunSuper_();
+}
+function gantiPasswordSendiri_(username, b) {
+  const a = akunWajibAktif_(username);
+  const lama = String(b.passwordLama || ''), baru = String(b.passwordBaru || '');
+  if (baru.length < 6) throw new Error('Password baru minimal 6 karakter.');
+  let cocok = false;
+  if (a.passwordHash && a.salt) cocok = hashPassword_(lama, a.salt) === a.passwordHash;
+  else if (a.username === 'fisip') {
+    const tokenLama = PropertiesService.getScriptProperties().getProperty('ADMIN_TOKEN');
+    cocok = !!tokenLama && lama === tokenLama;
+  }
+  if (!cocok) throw new Error('Password lama salah.');
+  a.salt = Utilities.getUuid();
+  a.passwordHash = hashPassword_(baru, a.salt);
+  simpanAkun_(a);
+  return { ok:true, pesan:'Password berhasil diganti.' };
 }
 function akunWajibAktif_(username) {
   const a = cariAkun_(username);
@@ -292,8 +401,8 @@ function loginSuper_(b) {
   const props = PropertiesService.getScriptProperties();
   const password = String(b.password || '');
   const hash = String(props.getProperty('SUPER_ADMIN_HASH') || '').trim().toLowerCase();
-  const polos = props.getProperty('SUPER_ADMIN_PASSWORD');
-  if (!hash && !polos) throw new Error('Password Super Admin belum dipasang di Script Properties (SUPER_ADMIN_PASSWORD).');
+  const polos = props.getProperty('SUPER_ADMIN_PASSWORD') || props.getProperty('ADMIN_TOKEN');
+  if (!hash && !polos) throw new Error('Password Super Admin belum dipasang di Script Properties.');
   const cocok = hash ? sha256Hex_(password) === hash : password === polos;
   if (!cocok) throw new Error('Password Super Admin salah.');
   return { ok:true, login:true, token:buatSesi_('superadmin', 'super'), akun:daftarAkunSuper_() };

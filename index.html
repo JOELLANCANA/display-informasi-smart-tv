@@ -397,6 +397,8 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
   <h1>Panel Super Admin</h1>
   <p>Setujui pendaftaran akun unit sebelum akun tersebut bisa login. Akun yang ditolak atau dinonaktifkan tidak bisa login dan display-nya tidak tampil.</p>
   <div class="stat" id="super-stat"></div>
+  <p><button class="btn kecil" onclick="muatSuper(true)">Perbarui Daftar Pendaftar</button> <small id="super-muat"></small></p>
+  <div id="super-edit"></div>
   <h2 class="judul">Pendaftaran menunggu persetujuan</h2>
   <div id="super-pendaftar"></div>
   <h2 class="judul">Semua akun unit</h2>
@@ -479,7 +481,11 @@ textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12p
   <div class="panel"><h2>Flyer unit ini</h2><div id="a-flyer"></div></div>
   <div class="panel"><h2>Informasi &amp; running text</h2><div id="a-info"></div></div>
 
-  <div class="panel"><h2>Pengaturan Display Unit</h2>
+  <div class="panel"><h2>Ganti Password</h2>
+   <label>Password lama / sementara</label><input type="password" id="pw-lama">
+   <label>Password baru</label><input type="password" id="pw-baru">
+   <button class="btn kecil" onclick="gantiPassword()">Ganti Password</button>
+   <h2>Pengaturan Display Unit</h2>
    <label>Nama header</label><input id="s-nama">
    <label>Sub judul</label><input id="s-sub">
    <div class="duo"><div><label>Warna tema</label><select id="s-warna">
@@ -544,7 +550,7 @@ function layar(nama){
  ['login','daftar','menunggu','superlogin','superadmin','display','admin'].forEach(id=>$(id).classList.toggle('hidden',id!==nama));
  document.body.style.background=(nama==='admin')?'#f4efe3':'#052e21';
  if(nama==='login')renderAkun();
- if(nama==='superadmin')renderSuper();
+ if(nama==='superadmin')muatSuper();
  if(nama==='menunggu')renderMenunggu();
  if(window.AndroidTV&&AndroidTV.setModeAdmin)AndroidTV.setModeAdmin(nama!=='display');
  window.scrollTo(0,0);
@@ -652,7 +658,7 @@ async function masukSuper(){
  }catch(e){alert(e.message);}
 }
 function keluarSuper(){superToken='';superAkun=[];layar('login');}
-function renderSuper(){
+function gambarSuper(){
  const menunggu=superAkun.filter(a=>a.status==='Menunggu');
  const disetujui=superAkun.filter(a=>a.status==='Disetujui');
  $('super-stat').innerHTML=
@@ -666,26 +672,94 @@ function renderSuper(){
    <td>${esc(d.header)}<br><span class="dot" style="width:22px;height:22px;background:${esc(d.warna)};display:inline-grid;vertical-align:middle"></span></td>
    <td><span class="tag tunggu">MENUNGGU</span></td>
    <td><div class="aksi"><button class="btn kecil" onclick="setujui('${d.username}')">Setujui</button>
-   <button class="btn kecil merah" onclick="tolak('${d.username}')">Tolak</button></div></td></tr>`).join('')+'</table>'
+   <button class="btn kecil merah" onclick="tolak('${d.username}')">Tolak</button></div>${aksiAkun(d)}</td></tr>`).join('')+'</table>'
   :'<div class="pesan ok">Tidak ada pendaftaran yang menunggu persetujuan.</div>';
  $('super-akun').innerHTML=`<table><tr><th>Akun unit</th><th>Penanggung jawab</th><th>Status persetujuan</th><th>Aktif?</th><th>Aksi</th></tr>`+
   superAkun.filter(a=>a.status!=='Menunggu').map(a=>`<tr><td><b>${esc(a.header)}</b><br><small>${esc(a.unit)} • username: ${esc(a.username)}</small></td>
    <td>${esc(a.pj)}<br><small>${esc(a.kontak)}</small></td>
    <td>${a.status==='Disetujui'?'<span class="tag">DISETUJUI</span>':'<span class="tag tolak">DITOLAK</span>'}</td>
    <td>${a.aktif?'<span class="tag">AKTIF</span>':'<span class="tag mati">NONAKTIF</span>'}</td>
-   <td>${a.status==='Disetujui'?`<button class="btn kecil ${a.aktif?'merah':'abu'}" onclick="toggleAktif('${a.username}',${!a.aktif})">${a.aktif?'Nonaktifkan':'Aktifkan'}</button>`:''}</td></tr>`).join('')+'</table>';
+   <td>${a.status==='Disetujui'?`<button class="btn kecil ${a.aktif?'merah':'abu'}" onclick="toggleAktif('${a.username}',${!a.aktif})">${a.aktif?'Nonaktifkan':'Aktifkan'}</button>`:''}${aksiAkun(a)}</td></tr>`).join('')+'</table>';
+}
+
+let superTimer=null;
+async function muatSuper(manual){
+ if(!superToken)return;
+ try{
+  const j=await api({action:'super_list',token:superToken});
+  superAkun=j.akun||[];gambarSuper();
+  const el=$('super-muat');if(el)el.textContent='Terakhir diperbarui '+new Date().toLocaleTimeString('id-ID');
+  if(manual)toast('Daftar pendaftar diperbarui: '+superAkun.filter(a=>a.status==='Menunggu').length+' menunggu');
+ }catch(e){if(manual)alert(e.message);}
+ clearTimeout(superTimer);
+ superTimer=setTimeout(()=>{if(!$('superadmin').classList.contains('hidden'))muatSuper();},15000);
+}
+function aksiAkun(a){
+ return `<div class="aksi">
+  <button class="btn kecil abu" onclick="resetPassword('${a.username}')">Reset Password</button>
+  <button class="btn kecil abu" onclick="editAkun('${a.username}')">Edit</button>
+  ${a.username!=='fisip'?`<button class="btn kecil merah" onclick="hapusAkun('${a.username}')">Hapus</button>`:''}
+ </div>`;
+}
+async function resetPassword(username){
+ const a=superAkun.find(x=>x.username===username);
+ if(!confirm('Reset password akun '+username+'? Password sementara baru akan dikirim ke email pendaftaran: '+(a?a.kontak:'')))return;
+ try{const j=await api({action:'super_reset',token:superToken,username});
+  superAkun=j.akun||superAkun;gambarSuper();alert(j.pesan||(j.terkirim?'Email terkirim':'Email gagal terkirim'));
+ }catch(e){alert(e.message);}
+}
+function editAkun(username){
+ const a=superAkun.find(x=>x.username===username);if(!a)return;
+ $('super-edit').innerHTML=`<div class="pesan" style="text-align:left">
+  <h3>Edit Akun ${esc(a.username)}</h3>
+  <label>Nama unit</label><input id="edit-unit" value="${esc(a.unit)}">
+  <label>Penanggung jawab</label><input id="edit-pj" value="${esc(a.pj)}">
+  <label>Email / HP (email untuk reset password)</label><input id="edit-kontak" value="${esc(a.kontak)}">
+  <label>Nama header</label><input id="edit-header" value="${esc(a.header)}">
+  <label>Warna tema</label><input type="color" id="edit-warna" value="${esc(a.warna||'#0a7a4b')}">
+  <label>Status</label><select id="edit-status">
+   <option ${a.status==='Menunggu'?'selected':''}>Menunggu</option>
+   <option ${a.status==='Disetujui'?'selected':''}>Disetujui</option>
+   <option ${a.status==='Ditolak'?'selected':''}>Ditolak</option></select>
+  <label><input type="checkbox" id="edit-aktif" ${a.aktif?'checked':''} style="width:auto"> Akun aktif</label>
+  <div class="aksi" style="margin-top:10px">
+   <button class="btn kecil" onclick="simpanEditAkun('${a.username}')">Simpan Edit</button>
+   <button class="btn kecil abu" onclick="$('super-edit').innerHTML=''">Batal</button>
+  </div></div>`;
+ $('super-edit').scrollIntoView({behavior:'smooth'});
+}
+async function simpanEditAkun(username){
+ try{const j=await api({action:'super_edit',token:superToken,username,
+   unit:$('edit-unit').value,pj:$('edit-pj').value,kontak:$('edit-kontak').value,
+   header:$('edit-header').value,warna:$('edit-warna').value,
+   status:$('edit-status').value,aktif:$('edit-aktif').checked});
+  superAkun=j.akun;$('super-edit').innerHTML='';gambarSuper();toast('Akun '+username+' diperbarui');
+ }catch(e){alert(e.message);}
+}
+async function hapusAkun(username){
+ if(!confirm('Hapus akun '+username+'? Akun tidak bisa login lagi. Data sheet unit diarsipkan (diganti nama ARSIP_), tidak dihapus permanen.'))return;
+ try{const j=await api({action:'super_delete',token:superToken,username});
+  superAkun=j.akun;gambarSuper();toast('Akun '+username+' dihapus, data unit diarsipkan');
+ }catch(e){alert(e.message);}
+}
+
+async function gantiPassword(){
+ if(!sesi||!sesi.token){alert('Login akun unit dulu untuk ganti password.');return;}
+ try{const j=await api({action:'change_password',token:sesi.token,passwordLama:$('pw-lama').value,passwordBaru:$('pw-baru').value});
+  $('pw-lama').value='';$('pw-baru').value='';toast(j.pesan||'Password diganti');
+ }catch(e){alert(e.message);}
 }
 async function setujui(username){
- try{const j=await api({action:'super_decide',token:superToken,username,keputusan:'Setujui'});superAkun=j.akun;renderSuper();cekBackend();toast('Akun '+username+' disetujui');}
+ try{const j=await api({action:'super_decide',token:superToken,username,keputusan:'Setujui'});superAkun=j.akun;gambarSuper();cekBackend();toast('Akun '+username+' disetujui');}
  catch(e){alert(e.message);}
 }
 async function tolak(username){
  if(!confirm('Tolak pendaftaran akun '+username+'?'))return;
- try{const j=await api({action:'super_decide',token:superToken,username,keputusan:'Tolak'});superAkun=j.akun;renderSuper();toast('Pendaftaran ditolak');}
+ try{const j=await api({action:'super_decide',token:superToken,username,keputusan:'Tolak'});superAkun=j.akun;gambarSuper();toast('Pendaftaran ditolak');}
  catch(e){alert(e.message);}
 }
 async function toggleAktif(username,aktif){
- try{const j=await api({action:'super_toggle',token:superToken,username,aktif});superAkun=j.akun;renderSuper();cekBackend();}
+ try{const j=await api({action:'super_toggle',token:superToken,username,aktif});superAkun=j.akun;gambarSuper();cekBackend();}
  catch(e){alert(e.message);}
 }
 
