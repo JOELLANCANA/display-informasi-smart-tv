@@ -9,7 +9,7 @@ BT="$ANDROID_HOME/build-tools/34.0.0"
 JAR="$ANDROID_HOME/platforms/android-34/android.jar"
 OUT="build"; rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 cp ../index.html assets/index.html
-[ -f res/mipmap-xxxhdpi/ic_launcher.png ] || python3 tools/make-icon.py
+python3 tools/make-icon.py
 "$BT/aapt2" compile --dir res -o "$OUT/compiled.zip"
 "$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$JAR" --manifest AndroidManifest.xml \
   -A assets --java "$OUT/gen" "$OUT/compiled.zip"
