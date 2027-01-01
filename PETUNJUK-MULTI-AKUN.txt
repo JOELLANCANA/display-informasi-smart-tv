@@ -160,3 +160,13 @@ UPDATE v9 - TOKEN TERSIMPAN DI PERANGKAT (CENTANG SIMPAN):
 - Deploy backend: paste Code.gs v9, jalankan setup(), lalu Deploy
   New version Anyone. URL /exec tetap. APK otomatis memuat web live
   terbaru tanpa download ulang.
+
+RUNNING TEXT (BACKEND v10):
+- Tiap admin unit: Panel Admin > Running Text Unit Ini, buat/edit teks,
+  centang On/Off, Simpan Running Text. Tersimpan di Pengaturan_<UNIT>
+  (running + running_aktif), tampil di TV unit itu.
+- Super Admin: Panel Super Admin > Running Text Broadcast ke Semua TV,
+  buat/edit teks, centang On/Off, Simpan Running Text Broadcast.
+  Tersimpan di sheet Pengaturan_BROADCAST, tampil di semua TV user
+  digabung dengan running text unit masing-masing.
+- Display update otomatis (refresh berkala), tanpa sentuh TV.

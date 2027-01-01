@@ -586,6 +586,14 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
    </div>
    <div id="bc-pratinjau"></div>
   </div>
+  <h3>Running Text Broadcast ke Semua TV</h3>
+  <p>Running text dari Super Admin tampil di bagian bawah display <b>semua TV user</b>, digabung dengan running text unit masing-masing.</p>
+  <div style="text-align:left">
+   <label>Running text broadcast</label><textarea id="bc-running" rows="3" maxlength="1000" placeholder="mis. Selamat datang di UIN Ar-Raniry Banda Aceh..."></textarea>
+   <label class="check"><input type="checkbox" id="bc-running-aktif" checked> Tampilkan running text broadcast di semua TV (On/Off)</label>
+   <div class="aksi" style="margin-top:10px"><button class="btn kecil" onclick="simpanRunningBroadcast()">Simpan Running Text Broadcast</button></div>
+   <p class="hint" id="bc-running-status"></p>
+  </div>
   <h3>Arsip Broadcast Super Admin</h3>
   <div id="super-broadcast"></div>
   <h2 class="judul">Dashboard Data Akun (sheet Akun)</h2>
@@ -675,6 +683,13 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <div class="panel"><h2>Flyer unit ini</h2><div id="a-flyer"></div></div>
   <div class="panel"><h2>Informasi &amp; running text</h2><div id="a-info"></div></div>
 
+  <div class="panel"><h2>Running Text Unit Ini</h2>
+   <p class="editor-sub">Buat/edit running text unit Anda sendiri. Tampil di bagian bawah display TV unit ini, digabung dengan running text broadcast Super Admin bila ada.</p>
+   <label>Running text</label><textarea id="r-teks" rows="3" maxlength="1000" placeholder="mis. Selamat datang di unit kami..."></textarea>
+   <label class="check"><input type="checkbox" id="r-aktif" checked> Tampilkan running text unit ini (On/Off)</label>
+   <button class="btn" onclick="simpanRunningUnit()">Simpan Running Text</button>
+   <p class="hint" id="r-status"></p>
+  </div>
   <div class="panel"><h2>Token Verifikasi Display TV</h2>
    <p class="editor-sub">Di TV cukup masukkan <b>token 4 karakter ini</b>, tanpa username dan tanpa sandi. Bahan display unit ini tampil otomatis dan TV mengingat loginnya.</p>
    <div class="token-besar" id="token-saya">Memuat token...</div>
@@ -1043,7 +1058,7 @@ async function muatSuper(manual){
  try{
   const j=await api({action:'super_list',token:superToken});
   superAkun=j.akun||[];gambarSuper();
-  try{const b=await api({action:'super_broadcast_load',token:superToken});broadcastItems=b.items||[];gambarBroadcast();}catch(e){}
+  try{const b=await api({action:'super_broadcast_load',token:superToken});broadcastItems=b.items||[];gambarBroadcast();if(b.runningBroadcast&&document.activeElement!==$('bc-running')){$('bc-running').value=b.runningBroadcast.teks||'';$('bc-running-aktif').checked=b.runningBroadcast.aktif!==false;}}catch(e){}
   const el=$('super-muat');if(el)el.textContent='Terakhir diperbarui '+new Date().toLocaleTimeString('id-ID');
   if(manual)toast('Daftar pendaftar diperbarui: '+superAkun.filter(a=>a.status==='Menunggu').length+' menunggu');
  }catch(e){if(manual)alert(e.message);}
@@ -1132,6 +1147,23 @@ async function simpanBroadcast(){
  const j=await api({action:'super_broadcast_save',token:superToken,items:broadcastItems});
  broadcastItems=j.items||broadcastItems;gambarBroadcast();
 }
+async function simpanRunningBroadcast(){
+ try{
+  const j=await api({action:'super_running_save',token:superToken,teks:$('bc-running').value.trim(),aktif:$('bc-running-aktif').checked});
+  if(j.runningBroadcast){$('bc-running').value=j.runningBroadcast.teks||'';$('bc-running-aktif').checked=j.runningBroadcast.aktif!==false;}
+  $('bc-running-status').textContent='Tersimpan. Running text broadcast tampil di semua TV user (update otomatis).';
+  toast('Running text broadcast tersimpan ke semua TV');
+ }catch(e){alert(e.message);}
+}
+function simpanRunningUnit(){
+ if(!data)return;
+ data.setting.running=$('r-teks').value.trim();
+ data.setting.runningAktif=$('r-aktif').checked;
+ const sr=$('s-running');if(sr)sr.value=data.setting.running;
+ segarkanAdmin();jadwalSimpan();
+ const st=$('r-status');if(st)st.textContent='Tersimpan. Running text tampil di display TV unit ini (update otomatis).';
+ toast('Running text unit tersimpan');
+}
 async function tambahBroadcast(){
  const judul=$('bc-judul').value.trim(), isi=$('bc-isi').value.trim();
  if(!judul&&!isi){alert('Isi judul atau isi pengumuman dulu.');return;}
@@ -1217,7 +1249,7 @@ function renderDisplay(){
  document.querySelector('#display main').style.gridTemplateColumns=s.panel===false?'1fr':'';
  $('d-info').innerHTML=infos.length?infos.map(i=>`<div class="info"><b>${esc(i.judul)}</b><p>${esc(i.isi)}</p></div>`).join('')
   :'<div class="info"><b>Informasi</b><p>Belum ada informasi aktif.</p></div>';
- const run=$('d-running'),teks=(s.running||'').trim();
+ const run=$('d-running'),teks=[(s.runningBroadcast||'').trim(),s.runningAktif===false?'':(s.running||'').trim()].filter(Boolean).join('   \u2022   ');
  run.textContent=teks?teks+'   •   '+teks:'';
  run.style.setProperty('--durasi-ticker',Math.max(14,teks.length/4.2)+'s');
  putarFlyer(true);
@@ -1678,7 +1710,7 @@ function simpanSetting(){
   nama:$('s-nama').value.trim()||akunAktif.header,
   sub:$('s-sub').value.trim()||'Display Informasi',
   warna,gelap:warnaGelap(warna),
-  running:$('s-running').value.trim(),
+  running:($('r-teks')?$('r-teks').value:$('s-running').value).trim(),runningAktif:$('r-aktif')?$('r-aktif').checked:data.setting.runningAktif!==false,
   durasi:Math.max(3,Math.min(120,Number($('s-durasi').value)||8)),
   panel:$('s-panel').checked
  });
@@ -1692,9 +1724,11 @@ function segarkanAdmin(){
   const k=kandidatGambar(f.gambar);
   return `<div class="row"><span><b>${esc(f.judul)}</b> ${f.aktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(f.isi)}${f.label?' • '+esc(f.label):''}</small></span>${k.length?`<img class="thumb-flyer" src="${esc(k[0])}" data-cadangan="${esc(k.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:''}</div>`;}).join('')||'<p>Belum ada flyer.</p>';
  $('a-info').innerHTML=data.items.filter(i=>i.jenis==='info').map(i=>`<div class="row"><span><b>${esc(i.judul)}</b> ${i.aktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(i.isi)}</small></span></div>`).join('')
-  +`<div class="row"><span><b>Running text</b><br><small>${esc(data.setting.running)}</small></span></div>`;
+  +`<div class="row"><span><b>Running text unit</b> ${data.setting.runningAktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(data.setting.running)}</small></span></div>`;
  const s=data.setting;
  $('s-nama').value=s.nama||'';$('s-sub').value=s.sub||'';$('s-running').value=s.running||'';
+ if($('r-teks')&&document.activeElement!==$('r-teks'))$('r-teks').value=s.running||'';
+ if($('r-aktif'))$('r-aktif').checked=s.runningAktif!==false;
  $('s-durasi').value=s.durasi||8;$('s-panel').checked=s.panel!==false;
  if([...$('s-warna').options].some(o=>o.value===(s.warna||akunAktif.warna)))$('s-warna').value=s.warna||akunAktif.warna;
  $('a-db').textContent='Sheet Flyer_'+sesi.username.toUpperCase()+', Informasi_'+sesi.username.toUpperCase()+', Pengaturan_'+sesi.username.toUpperCase()+' di spreadsheet induk — terpisah dari unit lain. Endpoint Apps Script terkunci.';
