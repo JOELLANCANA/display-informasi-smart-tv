@@ -1,8 +1,8 @@
 {
-  "catatan": "Web v32 video clear total: iframe preview Drive dihapus selamanya, elemen video blob/direct saja tanpa kontrol/badge, rotasi hanya setelah video selesai (ended), refresh tidak membuat ulang video.",
+  "catatan": "Web v33 anti-macet rotasi: video gagal play/stalled dilewati ke flyer berikutnya (20/25 dtk), display tidak berhenti di satu video.",
   "url_apk": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk",
   "versi": "2.6",
-  "web_versi": 32,
+  "web_versi": 33,
   "url_apk_sumber": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "url_apk_github_b64": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64"
 }

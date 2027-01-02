@@ -978,7 +978,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=32; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=33; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'2.6',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk',b64:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
@@ -2041,6 +2041,7 @@ function putarFlyer(ulang){
  const vid=elFlyer.querySelector('video.full');
  if(vid){
   const kandidat=kandidatVideo(sumberVideo);let idxSumber=0,percobaan=0,sudahMain=false;
+  const mulaiVideo=Date.now();let posisiTerakhir=0,waktuTerakhirMaju=Date.now();
   const muat=null;
   // Suara otomatis penuh, tanpa tombol/ikon apa pun di layar.
   // APK: WebView setMediaPlaybackRequiresUserGesture(false) -> langsung bersuara.
@@ -2116,6 +2117,16 @@ function putarFlyer(ulang){
    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected){clearInterval(pengawas);return;}
    percobaan++;
    if(vid.paused&&!vid.ended)cobaMain();
+   // ANTI-MACET ROTASI: video urutan pertama yang gagal play (Drive/codec/
+   // jaringan di perangkat) tidak boleh menghentikan seluruh display.
+   // Video tak mulai >20 dtk, berhenti maju >25 dtk, atau melewati
+   // durasi+45 dtk tanpa 'ended' -> lewati ke bahan/flyer berikutnya.
+   // Video dicoba lagi pada putaran rotasi berikutnya.
+   const sekarang=Date.now();
+   if((vid.currentTime||0)>posisiTerakhir+0.25){posisiTerakhir=vid.currentTime;waktuTerakhirMaju=sekarang;}
+   const batasTotalVideo=(Math.min(120,Math.max(3,Number(f.durasiVideo)||120))+45)*1000;
+   if(list.length>1&&((!sudahMain&&sekarang-mulaiVideo>20000)||(sudahMain&&sekarang-waktuTerakhirMaju>25000)||sekarang-mulaiVideo>batasTotalVideo)){
+    clearInterval(pengawas);idx=(idx+1)%list.length;putarFlyer();return;}
    if(!sudahMain){
     // MP4 hasil upload moov-nya di akhir file: browser perlu waktu mengambil
     // ekor file dari Drive. Mengganti sumber terlalu cepat mereset muatan
