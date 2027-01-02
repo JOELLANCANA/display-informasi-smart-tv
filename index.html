@@ -974,10 +974,10 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=27; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=28; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
-let infoUpdate={versi:'2.5',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk',b64:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
+let infoUpdate={versi:'2.6',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk',b64:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
 let tokenDisplaySaya='';
 
 
@@ -1884,7 +1884,7 @@ function putarFlyer(ulang){
  elFlyer.classList.remove('transisi-slide','transisi-zoom','transisi-fade','transisi-merge','transisi-flip','transisi-kenburns');
  elFlyer.style.background=`linear-gradient(140deg,${warna},${gelap})`;
  elFlyer.innerHTML='<div class="progress" id="progress"></div><div class="dots" id="dots"></div>'+
-  (sumberVideo?`<video class="full" src="${esc(sumberVideo)}" muted autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture ${posterVideo(sumberVideo)?`poster="${esc(posterVideo(sumberVideo))}"`:''}></video><div class="video-muat" id="video-muat">🎥 Memuat video…</div>`
+  (sumberVideo?`<video class="full" src="${esc(sumberVideo)}" ${MODE_APK?'':'muted'} autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture ${posterVideo(sumberVideo)?`poster="${esc(posterVideo(sumberVideo))}"`:''}></video><div class="video-muat" id="video-muat">🎥 Memuat video…</div>`
    :kandidat.length?`<img class="full" src="${esc(kandidat[0])}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:'')+
   (((kandidat.length||sumberVideo)&&!(f.judul||'').trim()&&!(f.isi||'').trim())?'':`<div class="${(kandidat.length||sumberVideo)?'overlay':''}"><span class="badge">${esc((f.label||s.badge||akunAktif.badge||'INFORMASI').toUpperCase().slice(0,42))}</span>${(f.judul||'').trim()?`<h2>${esc(f.judul)}</h2>`:''}${(f.isi||'').trim()?`<p>${esc(f.isi)}</p>`:''}</div>`);
  $('dots').innerHTML=list.map((_,i)=>`<span class="${i===(idx%Math.max(1,list.length))?'on':''}"></span>`).join('');
@@ -1905,33 +1905,38 @@ function putarFlyer(ulang){
  if(vid){
   const kandidat=kandidatVideo(sumberVideo);let idxSumber=0,percobaan=0,sudahMain=false;
   const muat=$('video-muat');
-  const tombolSuara=document.createElement('button');
-  tombolSuara.textContent='🔊 Aktifkan Suara';
-  tombolSuara.style.cssText='position:absolute;right:18px;bottom:52px;z-index:5;border:0;border-radius:999px;padding:12px 20px;background:#f5c542;color:#063d27;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.35);display:none';
-  tombolSuara.onclick=()=>{vid.muted=false;vid.volume=1;const j=vid.play();if(j&&j.catch)j.catch(()=>{});tombolSuara.style.display='none';};
-  elFlyer.appendChild(tombolSuara);
-  vid.addEventListener('click',()=>{if(vid.paused){vid.muted=false;vid.volume=1;const j=vid.play();if(j&&j.catch)j.catch(()=>{vid.muted=true;vid.play().catch(()=>{});});tombolSuara.style.display='none';}});
+  // Suara otomatis penuh, tanpa tombol/ikon apa pun di layar.
+  // APK: WebView setMediaPlaybackRequiresUserGesture(false) -> langsung bersuara.
+  // Browser: coba bersuara dulu; bila diblokir, jalan muted lalu unmute
+  // otomatis berkala + seketika saat ada sentuhan/klik/tombol remote apa pun.
+  let percobaanUnmute=0;
+  const nyalakanSuara=()=>{
+   if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected)return;
+   vid.muted=false;vid.defaultMuted=false;vid.volume=1;
+   const j=vid.play();
+   if(j&&j.catch)j.catch(()=>{vid.muted=true;const j2=vid.play();if(j2&&j2.catch)j2.catch(()=>{});});
+   setTimeout(()=>{
+    if(vid.isConnected&&vid.paused){vid.muted=true;const j3=vid.play();if(j3&&j3.catch)j3.catch(()=>{});}
+   },450);
+  };
   const cobaMain=()=>{
    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected)return;
-   vid.muted=true;vid.defaultMuted=true;vid.volume=1;
+   const bolehSuara=MODE_APK||window.__suaraDiizinkan;
+   vid.muted=!bolehSuara;vid.defaultMuted=!bolehSuara;vid.volume=1;
    const janji=vid.play();
-   if(janji&&janji.catch)janji.catch(()=>{setTimeout(cobaMain,700);});
+   if(janji&&janji.catch)janji.catch(()=>{
+    if(!vid.muted){vid.muted=true;vid.defaultMuted=true;const j2=vid.play();if(j2&&j2.catch)j2.catch(()=>setTimeout(cobaMain,700));}
+    else setTimeout(cobaMain,700);
+   });
   };
-  window.__pastikanVideoMain=()=>{if(vid.isConnected&&vid.paused)cobaMain();};
+  window.__pastikanVideoMain=()=>{if(!vid.isConnected)return;if(vid.paused)cobaMain();else if(vid.muted)nyalakanSuara();};
+  window.__nyalakanSuaraVideo=nyalakanSuara;
   vid.addEventListener('playing',()=>{
    sudahMain=true;if(muat)muat.style.display='none';
-   // Video sudah jalan (muted): coba nyalakan suara. Bila browser
-   // menghentikan video saat unmute tanpa sentuhan, kembali mute+play
-   // dan tampilkan tombol suara kecil.
-   setTimeout(()=>{
-    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected||vid.paused||!vid.muted)return;
-    vid.muted=false;vid.volume=1;
-    setTimeout(()=>{
-     if(!vid.isConnected)return;
-     if(vid.paused){vid.muted=true;tombolSuara.style.display='block';const j=vid.play();if(j&&j.catch)j.catch(()=>{});}
-     else tombolSuara.style.display='none';
-    },450);
-   },600);
+   if(vid.muted&&percobaanUnmute<6){
+    percobaanUnmute++;
+    setTimeout(()=>{if(vid.isConnected&&!vid.paused&&vid.muted)nyalakanSuara();},percobaanUnmute===1?500:2500);
+   }
   });
   ['canplay','loadeddata','loadedmetadata'].forEach(ev=>vid.addEventListener(ev,()=>{if(vid.paused)cobaMain();}));
   const sumberBerikutnya=()=>{
@@ -1944,8 +1949,9 @@ function putarFlyer(ulang){
    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected){clearInterval(pengawas);return;}
    percobaan++;
    if(vid.paused)cobaMain();
+   else if(vid.muted&&percobaan%2===0)nyalakanSuara();
    if(!sudahMain&&percobaan%4===0)sumberBerikutnya();
-   if(sudahMain&&!vid.paused&&percobaan>8)clearInterval(pengawas);
+   if(sudahMain&&!vid.paused&&!vid.muted&&percobaan>8)clearInterval(pengawas);
    if(percobaan>40)clearInterval(pengawas);
   },2000);
   cobaMain();
@@ -1954,6 +1960,11 @@ function putarFlyer(ulang){
     jadwalBerikut(Math.min(120,Math.max(3,vid.duration))*1000);
   },{once:true});}
 }
+['pointerdown','touchstart','keydown','click'].forEach(ev=>document.addEventListener(ev,()=>{
+ window.__suaraDiizinkan=true;
+ if(window.__nyalakanSuaraVideo)window.__nyalakanSuaraVideo();
+},true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window.__pastikanVideoMain)window.__pastikanVideoMain();});
 function geserFlyer(arah){const n=flyerAktif().length;if(!n)return;idx=((idx+arah)%n+n)%n;putarFlyer();}
 let sedangRefresh=false;
 async function refreshData(){
