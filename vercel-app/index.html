@@ -448,6 +448,31 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
  input,select{padding:10px 13px;margin:4px 0 10px}
  .btn{padding:11px}.hint{margin-top:10px;font-size:12px}
 }
+
+/* TEMA BERANI LATAR BERGERAK: gradasi hidup + mandala/partikel halus, teks tetap kontras */
+#display.tema-gerak{background-size:320% 320%!important;animation:temaGerak 18s ease-in-out infinite alternate}
+#display.tema-gerak::before{opacity:.22;animation:mandalaGerak 46s linear infinite}
+#display.tema-gerak::after{content:"";position:absolute;inset:-20%;z-index:0;pointer-events:none;opacity:.5;
+ background-image:radial-gradient(circle,rgba(255,255,255,.85) 0 1.6px,transparent 2.4px),radial-gradient(circle,rgba(245,197,66,.9) 0 1.2px,transparent 2px);
+ background-size:190px 190px,270px 270px;background-position:0 0,80px 120px;animation:partikelGerak 26s linear infinite}
+#display.tema-aurora{background-image:linear-gradient(125deg,#042f2e,#0f766e,#6d28d9,#be185d,#042f2e)!important}
+#display.tema-senja{background-image:linear-gradient(125deg,#431407,#9a3412,#db2777,#7c3aed,#431407)!important}
+#display.tema-samudra{background-image:linear-gradient(125deg,#082f49,#0369a1,#0891b2,#2563eb,#082f49)!important}
+#display.tema-zamrud{background-image:linear-gradient(125deg,#022c22,#047857,#65a30d,#b45309,#022c22)!important}
+#display.tema-gerak .flyer{box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.22)}
+#display.tema-gerak aside,#display.tema-gerak footer{background:rgba(3,20,16,.58);backdrop-filter:blur(8px)}
+.tema-preview{height:92px;border-radius:20px;margin:8px 0 14px;display:grid;place-items:center;color:#fff;font-weight:900;letter-spacing:.14em;text-shadow:0 2px 14px #000;background-size:320% 320%;animation:temaGerak 14s ease-in-out infinite alternate;border:2px solid #dfe8e2}
+.tema-preview.aurora{background-image:linear-gradient(125deg,#042f2e,#0f766e,#6d28d9,#be185d,#042f2e)}
+.tema-preview.senja{background-image:linear-gradient(125deg,#431407,#9a3412,#db2777,#7c3aed,#431407)}
+.tema-preview.samudra{background-image:linear-gradient(125deg,#082f49,#0369a1,#0891b2,#2563eb,#082f49)}
+.tema-preview.zamrud{background-image:linear-gradient(125deg,#022c22,#047857,#65a30d,#b45309,#022c22)}
+.tema-preview.klasik{background-image:linear-gradient(125deg,#0b1f18,#0a7a4b);animation:none}
+@keyframes temaGerak{0%{background-position:0% 45%}50%{background-position:100% 55%}100%{background-position:0% 45%}}
+@keyframes mandalaGerak{from{transform:rotate(0deg) scale(1.04)}to{transform:rotate(360deg) scale(1.04)}}
+@keyframes partikelGerak{from{transform:translate3d(0,0,0)}to{transform:translate3d(-190px,-270px,0)}}
+@media (prefers-reduced-motion:reduce){
+ #display.tema-gerak,#display.tema-gerak::before,#display.tema-gerak::after,.tema-preview{animation:none!important}
+}
 </style></head><body>
 
 <!-- DISPLAY TV: cukup Token Verifikasi Display akun -->
@@ -720,6 +745,21 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
    <button class="btn" onclick="simpanHeaderUnit()">Simpan Teks Header</button>
    <p class="hint" id="h-status"></p>
   </div>
+
+   <div class="panel" id="panel-tema-gerak"><h2>Tema Warna Berani &amp; Latar Bergerak</h2>
+    <p class="editor-sub">Pilih tema berani untuk display TV unit ini: <b>gradasi bergerak</b> dengan mandala berputar perlahan dan partikel halus. Teks tetap terbaca; perangkat dengan <b>reduced motion</b> otomatis diam.</p>
+    <label>Tema latar display</label>
+    <select id="s-tema-gerak" onchange="pratinjauTemaGerak()">
+     <option value="">Klasik (warna tema biasa, diam)</option>
+     <option value="aurora">🌌 Aurora Berani — hijau toska, ungu, magenta bergerak</option>
+     <option value="senja">🌇 Senja Berani — oranye, pink, ungu bergerak</option>
+     <option value="samudra">🌊 Samudra Berani — biru dalam, cyan bergerak</option>
+     <option value="zamrud">💚 Zamrud Emas Berani — hijau zamrud, emas bergerak</option>
+    </select>
+    <div class="tema-preview klasik" id="tema-preview">PRATINJAU LATAR BERGERAK</div>
+    <button class="btn" onclick="simpanTemaGerak()">Simpan Tema Latar</button>
+    <p class="hint" id="tema-status"></p>
+   </div>
   <div class="panel"><h2>Running Text Unit Ini</h2>
    <p class="editor-sub">Buat/edit running text unit Anda sendiri. Tampil di bagian bawah display TV unit ini, digabung dengan running text broadcast Super Admin bila ada.</p>
    <label>Running text</label><textarea id="r-teks" rows="3" maxlength="1000" placeholder="mis. Selamat datang di unit kami..."></textarea>
@@ -788,11 +828,34 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=15; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=16; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'',url:''};
 let tokenDisplaySaya='';
+
+
+const TEMA_GERAK={aurora:{warna:'#6d28d9',gelap:'#042f2e',label:'Aurora Berani'},senja:{warna:'#db2777',gelap:'#431407',label:'Senja Berani'},samudra:{warna:'#0891b2',gelap:'#082f49',label:'Samudra Berani'},zamrud:{warna:'#047857',gelap:'#022c22',label:'Zamrud Emas Berani'}};
+function temaGerakValid(v){return TEMA_GERAK[v]?v:'';}
+function terapkanTemaGerak(v){
+ const d=$('display');if(!d)return;const t=temaGerakValid(v);
+ d.classList.remove('tema-gerak','tema-aurora','tema-senja','tema-samudra','tema-zamrud');
+ if(t)d.classList.add('tema-gerak','tema-'+t);
+}
+function pratinjauTemaGerak(){
+ const v=$('s-tema-gerak')?temaGerakValid($('s-tema-gerak').value):'',pv=$('tema-preview');
+ if(pv){pv.className='tema-preview '+(v||'klasik');pv.textContent=v?('LATAR BERGERAK • '+TEMA_GERAK[v].label.toUpperCase()):'TEMA KLASIK (DIAM)';}
+}
+function simpanTemaGerak(){
+ if(!data)return;const v=temaGerakValid($('s-tema-gerak').value);
+ data.setting.temaGerak=v;
+ if(v){data.setting.warna=TEMA_GERAK[v].warna;data.setting.gelap=TEMA_GERAK[v].gelap;
+  if(akunAktif){akunAktif.warna=data.setting.warna;akunAktif.gelap=data.setting.gelap;}
+  if($('s-warna')&&[...$('s-warna').options].some(o=>o.value===data.setting.warna))$('s-warna').value=data.setting.warna;}
+ pratinjauTemaGerak();jadwalSimpan();
+ const st=$('tema-status');if(st)st.textContent=v?('Tersimpan. Tema '+TEMA_GERAK[v].label+' tampil bergerak di display TV unit ini (update otomatis).'):'Tersimpan. Display kembali ke tema klasik.';
+ toast(v?'Tema latar bergerak tersimpan':'Tema klasik tersimpan');
+}
 
 function toast(pesan){const t=$('toast');t.textContent=pesan;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
 const AKSI_ULANG_AMAN={display_login:1,display_load:1,load:1,accounts:1};
@@ -1137,6 +1200,12 @@ function editAkun(username){
   <label>Email / HP (email untuk reset password)</label><input id="edit-kontak" value="${esc(a.kontak)}">
   <label>Nama header</label><input id="edit-header" value="${esc(a.header)}">
   <label>Warna tema</label><input type="color" id="edit-warna" value="${esc(a.warna||'#0a7a4b')}">
+  <label>Tema latar bergerak display unit ini</label><select id="edit-tema-gerak">
+   <option value="" ${!a.temaGerak?'selected':''}>Klasik (diam)</option>
+   <option value="aurora" ${a.temaGerak==='aurora'?'selected':''}>🌌 Aurora Berani (bergerak)</option>
+   <option value="senja" ${a.temaGerak==='senja'?'selected':''}>🌇 Senja Berani (bergerak)</option>
+   <option value="samudra" ${a.temaGerak==='samudra'?'selected':''}>🌊 Samudra Berani (bergerak)</option>
+   <option value="zamrud" ${a.temaGerak==='zamrud'?'selected':''}>💚 Zamrud Emas Berani (bergerak)</option></select>
   <label>Status</label><select id="edit-status">
    <option ${a.status==='Menunggu'?'selected':''}>Menunggu</option>
    <option ${a.status==='Disetujui'?'selected':''}>Disetujui</option>
@@ -1151,7 +1220,7 @@ function editAkun(username){
 async function simpanEditAkun(username){
  try{const j=await api({action:'super_edit',token:superToken,username,
    unit:$('edit-unit').value,pj:$('edit-pj').value,kontak:$('edit-kontak').value,
-   header:$('edit-header').value,warna:$('edit-warna').value,
+   header:$('edit-header').value,warna:$('edit-warna').value,temaGerak:$('edit-tema-gerak')?$('edit-tema-gerak').value:'',
    status:$('edit-status').value,aktif:$('edit-aktif').checked});
   superAkun=j.akun;$('super-edit').innerHTML='';gambarSuper();toast('Akun '+username+' diperbarui');
  }catch(e){alert(e.message);}
@@ -1373,8 +1442,9 @@ function tampilDisplay(){
 function renderDisplay(){
  if(!data||!akunAktif)return;
  const s=data.setting||{},warna=s.warna||akunAktif.warna,gelap=s.gelap||warnaGelap(warna);
- document.body.style.background=`linear-gradient(135deg,${gelap},${warna})`;
- $('display').style.background=`linear-gradient(135deg,${gelap},${warna})`;
+ const tema=temaGerakValid(s.temaGerak);terapkanTemaGerak(tema);
+ document.body.style.background=tema?'':`linear-gradient(135deg,${gelap},${warna})`;
+ $('display').style.background=tema?'':`linear-gradient(135deg,${gelap},${warna})`;
  $('d-nama').textContent=s.nama||akunAktif.header;
  $('d-sub').textContent=(s.sub||akunAktif.sub||'DISPLAY INFORMASI').toUpperCase();
  document.title='Display Informasi — '+(s.nama||akunAktif.header);
@@ -1866,6 +1936,7 @@ function segarkanAdmin(){
  if($('r-teks')&&document.activeElement!==$('r-teks'))$('r-teks').value=s.running||'';
  if($('r-aktif'))$('r-aktif').checked=s.runningAktif!==false;
  $('s-durasi').value=s.durasi||8;$('s-panel').checked=s.panel!==false;
+ if($('s-tema-gerak')){$('s-tema-gerak').value=temaGerakValid(s.temaGerak);pratinjauTemaGerak();}
  if([...$('s-warna').options].some(o=>o.value===(s.warna||akunAktif.warna)))$('s-warna').value=s.warna||akunAktif.warna;
  $('a-db').textContent='Sheet Flyer_'+sesi.username.toUpperCase()+', Informasi_'+sesi.username.toUpperCase()+', Pengaturan_'+sesi.username.toUpperCase()+' di spreadsheet induk — terpisah dari unit lain. Endpoint Apps Script terkunci.';
  perbaruiPreview();

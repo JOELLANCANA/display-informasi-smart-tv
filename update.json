@@ -1,6 +1,6 @@
 {
-  "catatan": "Web v15: editor teks header judul/subjudul per admin unit, tampil di display unit dan terlihat Super Admin. APK shell v2.5 tetap.",
+  "catatan": "Web v16: tema warna berani latar bergerak (Aurora/Senja/Samudra/Zamrud Emas) pilihan admin unit + Super Admin, reduced-motion dihormati. APK shell v2.5 tetap.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "versi": "2.5",
-  "web_versi": 15
+  "web_versi": 16
 }

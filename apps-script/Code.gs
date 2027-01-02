@@ -40,7 +40,7 @@ const SETTING_KET = {
   logo:'Logo resmi UIN Ar-Raniry (tetap)', running:'Running text di bagian bawah layar',
   durasi:'Durasi tiap slide flyer (detik)', panel:'Tampilkan panel informasi samping: YA / TIDAK',
   warna:'Warna tema display unit', gelap:'Warna gelap gradasi display unit',
-  badge:'Label kecil pada flyer teks', running_aktif:'Running text unit tampil: YA / TIDAK',
+  badge:'Label kecil pada flyer teks', tema_gerak:'Tema latar bergerak display: kosong/klasik, aurora, senja, samudra, zamrud', running_aktif:'Running text unit tampil: YA / TIDAK',
   running_broadcast:'Running text broadcast Super Admin untuk semua TV',
   running_broadcast_aktif:'Running text broadcast tampil: YA / TIDAK',
   running_broadcast_tujuan:'Tujuan running text broadcast: SEMUA atau daftar username unit dipisah koma', versi_apk:'Versi APK terbaru yang diterbitkan',
@@ -60,7 +60,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:14, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
+      ok:true, app:'display-informasi-smart-tv', versi:15, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -329,11 +329,22 @@ function hashMasked_(hash) {
 // Dashboard Super Admin: semua kolom sheet Akun ditampilkan, password hanya
 // hash terpotong (masked) dan token yang sudah di-generate. Fungsi ini hanya
 // dipanggil sesudah sesi Super Admin terverifikasi.
+function temaGerakBersih_(v) {
+  const t = String(v || '').trim().toLowerCase();
+  return ['aurora','senja','samudra','zamrud'].indexOf(t) >= 0 ? t : '';
+}
+function temaGerakAkun_(a) {
+  try {
+    if (!a || a.status !== 'Disetujui') return '';
+    const sh = spreadsheet_().getSheetByName(namaSheetUnit_('Pengaturan', a.username));
+    return sh ? temaGerakBersih_(bacaSettingSheet_(sh, a).temaGerak) : '';
+  } catch (e) { return ''; }
+}
 function daftarAkunSuper_() {
   return semuaAkun_().map(function (a) {
     pastikanToken_(a);
     return { username:a.username, unit:a.unit, pj:a.pj, kontak:a.kontak,
-      header:a.header, warna:a.warna, status:a.status, aktif:a.aktif,
+      header:a.header, warna:a.warna, temaGerak:temaGerakAkun_(a), status:a.status, aktif:a.aktif,
       passwordHashMasked:hashMasked_(a.passwordHash),
       passwordHashAda:!!a.passwordHash,
       tanggalDaftar:a.tanggalDaftar, disetujuiOleh:a.disetujuiOleh,
@@ -410,6 +421,7 @@ function editAkun_(b) {
   if (a.status === 'Disetujui') { pastikanSheetUnit_(spreadsheet_(), a, true); pastikanToken_(a);
     const shSet = sheet_(spreadsheet_(), namaSheetUnit_('Pengaturan', a.username));
     const setLama = bacaSettingSheet_(shSet, a); setLama.nama = a.header;
+    if (b.temaGerak != null) setLama.temaGerak = temaGerakBersih_(b.temaGerak);
     tulisSetting_(shSet, setLama, a, false); }
   return daftarAkunSuper_();
 }
@@ -835,7 +847,7 @@ function resetKontenUnit_(ss, akun) {
     setting:{ nama:akun.header || akun.unit, sub:'Display Informasi ' + akun.unit,
       running:'Selamat datang di ' + akun.unit + '. Jaga kebersihan dan ketertiban lingkungan kampus.',
       runningAktif:true, durasi:8, panel:true, warna:akun.warna || '#0a7a4b',
-      gelap:gelapDari_(akun.warna), badge:'SELAMAT DATANG' },
+      gelap:gelapDari_(akun.warna), badge:'SELAMAT DATANG', temaGerak:'' },
     items:[
       { id:'awal-' + akun.username, aktif:true, jenis:'flyer', tema:'emerald',
         judul:'Selamat Datang di ' + akun.unit,
@@ -895,13 +907,14 @@ function pastikanSheetUnit_(ss, akun, isiAwal) {
 function bacaSettingSheet_(sh, akun) {
   const setting = { nama:(akun && akun.header) || '', sub:'Display Informasi', logo:'UIN',
     running:'', runningAktif:true, runningBroadcast:'', durasi:8, panel:true, warna:(akun && akun.warna) || '#0a7a4b',
-    gelap:gelapDari_((akun && akun.warna) || '#0a7a4b'), badge:'SELAMAT DATANG',
+    gelap:gelapDari_((akun && akun.warna) || '#0a7a4b'), badge:'SELAMAT DATANG', temaGerak:'',
     versi_apk:'', url_apk:'' };
   nilaiSheet_(sh, HEAD_SETTING.length).forEach(function (r) {
     const k = String(r[0] || '').trim(); if (!k) return;
     if (k === 'durasi') setting.durasi = Math.min(120, Math.max(3, Number(r[1]) || 8));
     else if (k === 'panel') setting.panel = aktif_(r[1]);
     else if (k === 'running_aktif') setting.runningAktif = aktif_(r[1]);
+    else if (k === 'tema_gerak') setting.temaGerak = temaGerakBersih_(r[1]);
     else if (k in setting) setting[k] = String(r[1] == null ? '' : r[1]);
   });
   return setting;
@@ -1048,7 +1061,8 @@ function tulisSetting_(sh, s, akun, global) {
     panel:s.panel === false ? 'TIDAK' : 'YA',
     running_aktif:(s.runningAktif === false ? 'TIDAK' : 'YA'),
     warna:warnaBersih_(s.warna || lama.warna), gelap:warnaBersih_(s.gelap || lama.gelap),
-    badge:teksBersih_(s.badge, 60) || lama.badge
+    badge:teksBersih_(s.badge, 60) || lama.badge,
+    tema_gerak:temaGerakBersih_(s.temaGerak == null ? lama.temaGerak : s.temaGerak)
   };
   if (global) {
     nilai.versi_apk = teksBersih_(s.versi_apk, 30) || lama.versi_apk || settingGlobal_().versi_apk;
