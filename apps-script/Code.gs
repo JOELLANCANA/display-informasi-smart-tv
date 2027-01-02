@@ -40,7 +40,7 @@ const SETTING_KET = {
   logo:'Logo resmi UIN Ar-Raniry (tetap)', running:'Running text di bagian bawah layar',
   durasi:'Durasi tiap slide flyer (detik)', panel:'Tampilkan panel informasi samping: YA / TIDAK',
   warna:'Warna tema display unit', gelap:'Warna gelap gradasi display unit',
-  badge:'Label kecil pada flyer teks', transisi_flyer:'Efek transisi flyer unit: slide, zoom, fade, merge, flip, kenburns', transisi_broadcast:'Efek transisi flyer broadcast Super Admin: slide, zoom, fade, merge, flip, kenburns', tema_gerak:'Tema latar bergerak display: kosong/klasik, aurora, senja, samudra, zamrud', running_aktif:'Running text unit tampil: YA / TIDAK',
+  badge:'Label kecil pada flyer teks', transisi_flyer:'Efek transisi flyer unit: slide, zoom, fade, merge, flip, kenburns', transisi_broadcast:'Efek transisi flyer broadcast Super Admin: slide, zoom, fade, merge, flip, kenburns', tema_broadcast:'Tema latar broadcast Super Admin: kosong=ikuti unit, aurora, senja, samudra, zamrud', tema_gerak:'Tema latar bergerak display: kosong/klasik, aurora, senja, samudra, zamrud', running_aktif:'Running text unit tampil: YA / TIDAK',
   running_broadcast:'Running text broadcast Super Admin untuk semua TV',
   running_broadcast_aktif:'Running text broadcast tampil: YA / TIDAK',
   running_broadcast_tujuan:'Tujuan running text broadcast: SEMUA atau daftar username unit dipisah koma', versi_apk:'Versi APK terbaru yang diterbitkan',
@@ -60,7 +60,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:18, transisiFlyer:true, kunciCepat:true, antreOtomatis:true, simpanCepat:true, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
+      ok:true, app:'display-informasi-smart-tv', versi:18, transisiFlyer:true, temaBroadcast:true, kunciCepat:true, antreOtomatis:true, simpanCepat:true, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -69,7 +69,7 @@ function doGet(e) {
 
 const AKSI_TULIS = { register:1, login:1, save:1, super_login:1, super_decide:1,
   super_toggle:1, super_edit:1, super_delete:1,
-  super_broadcast_save:1, super_running_save:1, super_transisi_save:1, super_reset_konten:1, change_password:1, my_token_reset:1, super_token_reset:1 };
+  super_broadcast_save:1, super_running_save:1, super_transisi_save:1, super_tema_broadcast_save:1, super_reset_konten:1, change_password:1, my_token_reset:1, super_token_reset:1 };
   // Aksi baca (admin_load/my_token/super_list/super_broadcast_load) TANPA lock:
   // polling panel Super Admin tidak lagi mengantrekan simpan broadcast.
 function doPost(e) {
@@ -148,9 +148,10 @@ function doPost(e) {
     if (action === 'super_reset') { sesiWajib_(b.token, 'super'); return json_(resetPasswordAkun_(b)); }
     if (action === 'super_edit') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:editAkun_(b) }); }
     if (action === 'super_delete') { sesiWajib_(b.token, 'super'); return json_({ ok:true, akun:hapusAkun_(b) }); }
-    if (action === 'super_broadcast_load') { sesiWajib_(b.token, 'super'); return json_({ ok:true, items:bacaBroadcast_(false), runningBroadcast:bacaRunningBroadcast_(), transisiBroadcast:bacaTransisiBroadcast_() }); }
+    if (action === 'super_broadcast_load') { sesiWajib_(b.token, 'super'); return json_({ ok:true, items:bacaBroadcast_(false), runningBroadcast:bacaRunningBroadcast_(), transisiBroadcast:bacaTransisiBroadcast_(), temaBroadcast:bacaTemaBroadcast_() }); }
     if (action === 'super_running_save') { sesiWajib_(b.token, 'super'); return json_({ ok:true, runningBroadcast:tulisRunningBroadcast_(b) }); }
     if (action === 'super_transisi_save') { sesiWajib_(b.token, 'super'); return json_({ ok:true, transisiBroadcast:tulisTransisiBroadcast_(b) }); }
+    if (action === 'super_tema_broadcast_save') { sesiWajib_(b.token, 'super'); return json_({ ok:true, temaBroadcast:tulisTemaBroadcast_(b) }); }
     if (action === 'super_broadcast_save') { sesiWajib_(b.token, 'super'); return json_({ ok:true, items:tulisBroadcast_(b.items) }); }
     if (action === 'super_reset_konten') { sesiWajib_(b.token, 'super'); return json_(resetKontenSuper_(b)); }
     if (action === 'change_password') { const sesi=sesiWajib_(b.token,'user'); return json_(gantiPasswordSendiri_(sesi.username,b)); }
@@ -792,10 +793,25 @@ function bacaTransisiBroadcast_() {
 function tulisTransisiBroadcast_(b) {
   const transisi = transisiBersih_(b && (b.transisiBroadcast != null ? b.transisiBroadcast : b.transisi));
   const rb = bacaRunningBroadcast_();
-  tulisPengaturanBroadcast_(rb.teks, rb.aktif, rb.tujuan, transisi);
+  tulisPengaturanBroadcast_(rb.teks, rb.aktif, rb.tujuan, transisi, bacaTemaBroadcast_());
   return transisi;
 }
-function tulisPengaturanBroadcast_(teks, aktif, tujuan, transisi) {
+function bacaTemaBroadcast_() {
+  const sh = spreadsheet_().getSheetByName('Pengaturan_BROADCAST');
+  if (!sh) return '';
+  let hasil = '';
+  nilaiSheet_(sh, HEAD_SETTING.length).forEach(function (r) {
+    if (r[0] === 'tema_broadcast') hasil = temaGerakBersih_(r[1]);
+  });
+  return hasil;
+}
+function tulisTemaBroadcast_(b) {
+  const tema = temaGerakBersih_(b && b.temaBroadcast);
+  const rb = bacaRunningBroadcast_();
+  tulisPengaturanBroadcast_(rb.teks, rb.aktif, rb.tujuan, bacaTransisiBroadcast_(), tema);
+  return tema;
+}
+function tulisPengaturanBroadcast_(teks, aktif, tujuan, transisi, tema) {
   const ss = spreadsheet_();
   let shRB = ss.getSheetByName('Pengaturan_BROADCAST');
   if (!shRB) shRB = siapkanSheet_(ss, 'Pengaturan_BROADCAST', HEAD_SETTING, [], [26,70,52]);
@@ -803,7 +819,8 @@ function tulisPengaturanBroadcast_(teks, aktif, tujuan, transisi) {
     ['running_broadcast', teks, SETTING_KET.running_broadcast],
     ['running_broadcast_aktif', aktif ? 'YA' : 'TIDAK', SETTING_KET.running_broadcast_aktif],
     ['running_broadcast_tujuan', tujuan, SETTING_KET.running_broadcast_tujuan],
-    ['transisi_broadcast', transisiBersih_(transisi), SETTING_KET.transisi_broadcast]
+    ['transisi_broadcast', transisiBersih_(transisi), SETTING_KET.transisi_broadcast],
+    ['tema_broadcast', temaGerakBersih_(tema), SETTING_KET.tema_broadcast]
   ]);
 }
 function bacaRunningBroadcast_() {
@@ -823,7 +840,7 @@ function tulisRunningBroadcast_(b) {
   const teks = String((b && b.teks) || '').slice(0, 1000);
   const aktif = !b || b.aktif !== false;
   const tujuan = tujuanNormal_(b && b.tujuan);
-  tulisPengaturanBroadcast_(teks, aktif, tujuan, bacaTransisiBroadcast_());
+  tulisPengaturanBroadcast_(teks, aktif, tujuan, bacaTransisiBroadcast_(), bacaTemaBroadcast_());
   return { teks:teks, aktif:aktif, tujuan:tujuan };
 }
 function denganBroadcast_(data, username) {
@@ -835,6 +852,7 @@ function denganBroadcast_(data, username) {
     data.setting.runningBroadcast = (rb.aktif && cocok) ? rb.teks : '';
     data.setting.runningBroadcastAktif = rb.aktif && cocok;
     data.setting.transisiBroadcast = bacaTransisiBroadcast_();
+    data.setting.temaBroadcast = bacaTemaBroadcast_();
   } catch (e) {}
   return data;
 }
