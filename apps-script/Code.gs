@@ -60,7 +60,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:15, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
+      ok:true, app:'display-informasi-smart-tv', versi:16, simpanCepat:true, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -69,8 +69,9 @@ function doGet(e) {
 
 const AKSI_TULIS = { register:1, login:1, save:1, super_login:1, super_decide:1,
   super_toggle:1, super_reset:1, super_edit:1, super_delete:1,
-  super_broadcast_save:1, super_running_save:1, super_reset_konten:1, change_password:1, my_token_reset:1, super_token_reset:1,
-  admin_load:1, my_token:1, super_list:1, super_broadcast_load:1 };
+  super_broadcast_save:1, super_running_save:1, super_reset_konten:1, change_password:1, my_token_reset:1, super_token_reset:1 };
+  // Aksi baca (admin_load/my_token/super_list/super_broadcast_load) TANPA lock:
+  // polling panel Super Admin tidak lagi mengantrekan simpan broadcast.
 function doPost(e) {
   // Aksi baca (display_login/display_load/accounts) TANPA lock: TV yang
   // refresh tiap 30 detik tidak lagi mengantrekan pemeriksaan token.
@@ -78,7 +79,7 @@ function doPost(e) {
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const action = String(b.action || '');
-    if (AKSI_TULIS[action]) { lock = LockService.getScriptLock(); lock.waitLock(30000); }
+    if (AKSI_TULIS[action]) { lock = LockService.getScriptLock(); lock.waitLock(20000); }
     if (action === 'load' || action === 'display_load') {
       let username = usernameBersih_(b.username || b.akun || 'fisip') || 'fisip';
       const sesiDisplay = sesiOpsional_(b.token);
@@ -740,17 +741,18 @@ function bacaRunningBroadcast_() {
   return hasil;
 }
 function tulisRunningBroadcast_(b) {
-  pastikanStruktur_();
   const ss = spreadsheet_();
   const teks = String((b && b.teks) || '').slice(0, 1000);
   const aktif = !b || b.aktif !== false;
   const tujuan = tujuanNormal_(b && b.tujuan);
-  gantiIsi_(sheet_(ss, 'Pengaturan_BROADCAST'), HEAD_SETTING.length, [
+  let shRB = ss.getSheetByName('Pengaturan_BROADCAST');
+  if (!shRB) shRB = siapkanSheet_(ss, 'Pengaturan_BROADCAST', HEAD_SETTING, [], [26,70,52]);
+  gantiIsi_(shRB, HEAD_SETTING.length, [
     ['running_broadcast', teks, SETTING_KET.running_broadcast],
     ['running_broadcast_aktif', aktif ? 'YA' : 'TIDAK', SETTING_KET.running_broadcast_aktif],
     ['running_broadcast_tujuan', tujuan, SETTING_KET.running_broadcast_tujuan]
   ]);
-  return bacaRunningBroadcast_();
+  return { teks:teks, aktif:aktif, tujuan:tujuan };
 }
 function denganBroadcast_(data, username) {
   try { data.items = bacaBroadcast_(true, username).concat(data.items || []); } catch (e) {}
@@ -764,17 +766,28 @@ function denganBroadcast_(data, username) {
   return data;
 }
 function tulisBroadcast_(items) {
-  pastikanStruktur_();
   const ss = spreadsheet_();
   const pisah = pisahItems_(items || []);
-  gantiIsi_(sheet_(ss, 'Flyer_BROADCAST'), HEAD_FLYER_BC.length,
+  let shFB = ss.getSheetByName('Flyer_BROADCAST');
+  if (!shFB) shFB = siapkanSheet_(ss, 'Flyer_BROADCAST', HEAD_FLYER_BC, [], [16,8,10,12,42,60,42,9,14,22,30]);
+  let shIB = ss.getSheetByName('Informasi_BROADCAST');
+  if (!shIB) shIB = siapkanSheet_(ss, 'Informasi_BROADCAST', HEAD_INFO_BC, [], [16,8,12,34,64,9,14,30]);
+  gantiIsi_(shFB, HEAD_FLYER_BC.length,
     pisah.flyer.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK', it.jenis,
       it.tema, it.judul, it.isi, it.gambar, i + 1, it.tanggal, it.label || 'Pengumuman Super Admin',
       tujuanNormal_(it.tujuan)]; }));
-  gantiIsi_(sheet_(ss, 'Informasi_BROADCAST'), HEAD_INFO_BC.length,
+  gantiIsi_(shIB, HEAD_INFO_BC.length,
     pisah.info.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK',
       it.tema, it.judul, it.isi, i + 1, it.tanggal, tujuanNormal_(it.tujuan)]; }));
-  return bacaBroadcast_(false);
+  // Kembalikan dari data tertulis, bukan baca ulang sheet (sheetimg menjadi
+  // data URL raksasa dan membuat respons simpan lambat/timeout).
+  return pisah.flyer.map(function (it) { return { id:it.id, aktif:it.aktif, jenis:it.jenis,
+      tema:it.tema, judul:it.judul, isi:it.isi, gambar:urlGambarLangsung_(it.gambar),
+      tanggal:it.tanggal, label:it.label || 'Pengumuman Super Admin', tujuan:tujuanNormal_(it.tujuan),
+      broadcast:true }; })
+    .concat(pisah.info.map(function (it) { return { id:it.id, aktif:it.aktif, jenis:'info',
+      tema:it.tema, judul:it.judul, isi:it.isi, gambar:'', tanggal:it.tanggal, label:'',
+      tujuan:tujuanNormal_(it.tujuan), broadcast:true }; }));
 }
 
 
@@ -800,8 +813,12 @@ function resetKontenSuper_(b) {
   const namaBackup = backupSebelumReset_(ss, lingkup, daftar);
   daftar.forEach(function (a) { resetKontenUnit_(ss, a); });
   if (lingkup === 'semua') {
-    gantiIsi_(sheet_(ss, 'Flyer_BROADCAST'), HEAD_FLYER_BC.length, []);
-    gantiIsi_(sheet_(ss, 'Informasi_BROADCAST'), HEAD_INFO_BC.length, []);
+    let shFB = ss.getSheetByName('Flyer_BROADCAST');
+  if (!shFB) shFB = siapkanSheet_(ss, 'Flyer_BROADCAST', HEAD_FLYER_BC, [], [16,8,10,12,42,60,42,9,14,22,30]);
+  let shIB = ss.getSheetByName('Informasi_BROADCAST');
+  if (!shIB) shIB = siapkanSheet_(ss, 'Informasi_BROADCAST', HEAD_INFO_BC, [], [16,8,12,34,64,9,14,30]);
+  gantiIsi_(shFB, HEAD_FLYER_BC.length, []);
+    gantiIsi_(shIB, HEAD_INFO_BC.length, []);
     tulisRunningBroadcast_({ teks:'', aktif:false, tujuan:'SEMUA' });
   }
   hapusCacheAkun_();
@@ -1089,6 +1106,11 @@ function gambarUntukSheet_(it) {
   if (g.indexOf('data:') === 0) {
     const m = g.match(/^data:([^;]+);base64,(.*)$/);
     if (!m || m[2].length > 12000000) return '';
+    const idAda = 'g' + sha256Hex_(m[2].slice(0, 5000) + m[2].slice(-5000) + ':' + m[2].length).slice(0, 24);
+    try { const shG = spreadsheet_().getSheetByName('Gambar_Data');
+      if (shG && shG.getLastRow() > 1 && shG.getRange(2, 1, shG.getLastRow() - 1, 1).getValues()
+          .some(function (r) { return String(r[0]) === idAda; })) return 'sheetimg:' + idAda;
+    } catch (e) {}
     const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1],
       'flyer-' + String(it.id || Date.now()) + '.' + (m[1].split('/')[1] || 'png'));
     return simpanGambarDrive_(blob);

@@ -1,6 +1,6 @@
 {
-  "catatan": "Web v17: panel informasi kecil ringkas di samping/bawah flyer, overlay teks flyer kecil tidak menutupi gambar, flyer tanpa judul tampil bersih. APK shell v2.5 tetap.",
+  "catatan": "Web v18: simpan broadcast/running text cepat, timeout 60 detik + ulang aman + verifikasi tersimpan, polling panel tidak mengantrekan simpan. APK shell v2.5 tetap.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "versi": "2.5",
-  "web_versi": 17
+  "web_versi": 18
 }

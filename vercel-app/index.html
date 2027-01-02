@@ -861,7 +861,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=17; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=18; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'',url:''};
@@ -891,13 +891,17 @@ function simpanTemaGerak(){
 }
 
 function toast(pesan){const t=$('toast');t.textContent=pesan;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
-const AKSI_ULANG_AMAN={display_login:1,display_load:1,load:1,accounts:1};
+const AKSI_ULANG_AMAN={display_login:1,display_load:1,load:1,accounts:1,super_list:1,super_broadcast_load:1,admin_load:1};
+// Simpan full-state idempoten: aman diulang sekali bila timeout/abort, karena
+// server mengganti isi yang sama (bukan menambah duplikat).
+const AKSI_SIMPAN_ULANG={super_broadcast_save:1,super_running_save:1,save:1};
 async function api(body){
- const bolehUlang=!!AKSI_ULANG_AMAN[body.action];
+ const bolehUlang=!!(AKSI_ULANG_AMAN[body.action]||AKSI_SIMPAN_ULANG[body.action]);
+ const batasMs=AKSI_SIMPAN_ULANG[body.action]?60000:30000;
  let galatTerakhir=null;
  for(let coba=0;coba<(bolehUlang?2:1);coba++){
   const kendali=('AbortController' in window)?new AbortController():null;
-  const batas=kendali?setTimeout(()=>kendali.abort(),25000):null;
+  const batas=kendali?setTimeout(()=>kendali.abort(),batasMs):null;
   try{
    const r=await fetch(ENDPOINT_BAWAAN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:kendali?kendali.signal:undefined});
    const j=await r.json();
@@ -905,12 +909,12 @@ async function api(body){
    return j;
   }catch(e){
    galatTerakhir=e;
-   // Error dari server (token salah dll) tidak diulang; hanya jaringan/timeout.
    if(e&&e.message&&!/fetch|network|abort|timed? ?out|load failed/i.test(e.message))throw e;
-   if(coba===0&&bolehUlang)await new Promise(r=>setTimeout(r,800));
+   if(coba===0&&bolehUlang)await new Promise(r=>setTimeout(r,1200));
   }finally{if(batas)clearTimeout(batas);}
  }
- throw new Error('Server lama merespons. Periksa internet TV lalu coba lagi.'+(galatTerakhir?' ('+galatTerakhir.message+')':''));
+ const err=new Error('Server lama merespons. Periksa internet lalu coba lagi.');
+ err.timeoutServer=true;throw err;
 }
 async function apiGet(action){
  const r=await fetch(ENDPOINT_BAWAAN+'?action='+encodeURIComponent(action)+'&t='+Date.now(),{cache:'no-store'});
@@ -1195,9 +1199,9 @@ function gambarSuper(){
   :'<div class="pesan">Tidak ada akun yang cocok dengan pencarian/filter.</div>';
 }
 
-let superTimer=null, broadcastItems=[], bcGambarData='';
+let superTimer=null, broadcastItems=[], bcGambarData='', superSibuk=false;
 async function muatSuper(manual){
- if(!superToken)return;
+ if(!superToken||superSibuk||document.hidden){clearTimeout(superTimer);superTimer=setTimeout(()=>{if(!$('superadmin').classList.contains('hidden'))muatSuper();},15000);return;}
  try{
   const j=await api({action:'super_list',token:superToken});
   superAkun=j.akun||[];gambarSuper();gambarPilihanTujuan();
@@ -1206,7 +1210,7 @@ async function muatSuper(manual){
   if(manual)toast('Daftar pendaftar diperbarui: '+superAkun.filter(a=>a.status==='Menunggu').length+' menunggu');
  }catch(e){if(manual)alert(e.message);}
  clearTimeout(superTimer);
- superTimer=setTimeout(()=>{if(!$('superadmin').classList.contains('hidden'))muatSuper();},15000);
+ superTimer=setTimeout(()=>{if(!$('superadmin').classList.contains('hidden'))muatSuper();},30000);
 }
 function aksiAkun(a){
  return `${a.tokenDisplay?`<div style="margin:6px 0">Token Display: <span class="token-kecil">${esc(a.tokenDisplay)}</span></div>`:''}<div class="aksi">
@@ -1350,13 +1354,34 @@ function gambarBroadcast(){
  }).join('');
 }
 async function simpanBroadcast(){
- const j=await api({action:'super_broadcast_save',token:superToken,items:broadcastItems});
- broadcastItems=j.items||broadcastItems;gambarBroadcast();
+ superSibuk=true;
+ try{
+  const j=await api({action:'super_broadcast_save',token:superToken,items:broadcastItems});
+  broadcastItems=j.items||broadcastItems;gambarBroadcast();
+ }catch(e){
+  if(!e.timeoutServer)throw e;
+  // Timeout belum tentu gagal: cek server, bila bahan sudah ada anggap tersimpan.
+  const b=await api({action:'super_broadcast_load',token:superToken});
+  const ids=new Set((b.items||[]).map(it=>String(it.id)));
+  if(broadcastItems.length&&broadcastItems.every(it=>ids.has(String(it.id)))){
+   broadcastItems=b.items;gambarBroadcast();toast('Broadcast tersimpan di server');return;
+  }
+  throw e;
+ }finally{superSibuk=false;}
 }
 async function simpanRunningBroadcast(){
  try{
   const tujuan=tujuanDipilih('bc-running-tujuan-mode','bc-running-tujuan-list');if(!tujuan){alert('Pilih minimal satu display/unit tujuan dulu.');return;}
-  const j=await api({action:'super_running_save',token:superToken,teks:$('bc-running').value.trim(),aktif:$('bc-running-aktif').checked,tujuan});
+  superSibuk=true;
+  let j;
+  try{j=await api({action:'super_running_save',token:superToken,teks:$('bc-running').value.trim(),aktif:$('bc-running-aktif').checked,tujuan});}
+  catch(e){
+   if(!e.timeoutServer)throw e;
+   const b=await api({action:'super_broadcast_load',token:superToken});
+   const rb=b.runningBroadcast||{};
+   if(String(rb.teks||'')!==$('bc-running').value.trim())throw e;
+   j={runningBroadcast:rb};toast('Running text tersimpan di server');
+  }finally{superSibuk=false;}
   if(j.runningBroadcast){$('bc-running').value=j.runningBroadcast.teks||'';$('bc-running-aktif').checked=j.runningBroadcast.aktif!==false;tujuanRunningTerakhir=String(j.runningBroadcast.tujuan||'SEMUA');setTujuan('bc-running-tujuan-mode','bc-running-tujuan-list',tujuanRunningTerakhir);}
   $('bc-running-status').textContent='Tersimpan. Running text broadcast tampil di: '+labelTujuan(tujuan)+' (update otomatis).';
   toast('Running text broadcast tersimpan: '+labelTujuan(tujuan));
