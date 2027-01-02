@@ -1,6 +1,6 @@
 {
-  "catatan": "Web v21: efek transisi flyer slide/zoom/fade/merge/flip/ken burns per admin unit + broadcast Super Admin dengan pratinjau; label Login Admin Unit. APK shell v2.5 tetap.",
+  "catatan": "Web v22: tombol Unduh APK Terbaru (v2.5 dari Drive) di layar token; efek transisi flyer per admin unit+broadcast; label Login Admin Unit. APK shell v2.5 tetap.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "versi": "2.5",
-  "web_versi": 21
+  "web_versi": 22
 }
