@@ -572,25 +572,33 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <div id="super-edit"></div>
   <h2 class="judul">Pendaftaran menunggu persetujuan</h2>
   <div id="super-pendaftar"></div>
-  <h2 class="judul">Pengumuman &amp; Bahan Broadcast ke Semua Display</h2>
-  <p>Bahan dari Super Admin tampil di display TV <b>semua user/unit</b>, di samping bahan unit masing-masing.</p>
+  <h2 class="judul">Pengumuman &amp; Bahan Broadcast Super Admin</h2>
+  <p>Bahan dari Super Admin bisa dikirim ke <b>semua display</b> atau hanya <b>display/unit tertentu</b>, di samping bahan unit masing-masing.</p>
   <div style="text-align:left">
    <label>Jenis bahan</label><select id="bc-jenis"><option value="flyer">Flyer</option><option value="info">Informasi / Pengumuman panel</option></select>
    <label>Judul pengumuman</label><input id="bc-judul" placeholder="Judul pengumuman untuk semua display">
    <label>Isi pengumuman</label><textarea id="bc-isi" rows="3" placeholder="Isi pengumuman"></textarea>
    <label>Gambar bahan (upload sendiri, opsional)</label><input type="file" id="bc-file" accept="image/*">
    <label>atau URL gambar</label><input id="bc-gambar" placeholder="https://...">
+   <label>Tujuan display</label>
+   <label class="check"><input type="radio" name="bc-tujuan-mode" value="semua" checked onchange="gambarPilihanTujuan()"> Semua Display</label>
+   <label class="check"><input type="radio" name="bc-tujuan-mode" value="tertentu" onchange="gambarPilihanTujuan()"> Display / unit tertentu saja</label>
+   <div id="bc-tujuan-list" class="hidden" style="margin:6px 0 4px 22px"></div>
    <div class="aksi" style="margin-top:10px">
-    <button class="btn kecil" onclick="tambahBroadcast()">Kirim ke Semua Display</button>
+    <button class="btn kecil" onclick="tambahBroadcast()">Kirim Broadcast</button>
     <button class="btn kecil abu" id="btn-bc-ai" onclick="generateBroadcast()">Generate Gambar AI</button>
    </div>
    <div id="bc-pratinjau"></div>
   </div>
-  <h3>Running Text Broadcast ke Semua TV</h3>
-  <p>Running text dari Super Admin tampil di bagian bawah display <b>semua TV user</b>, digabung dengan running text unit masing-masing.</p>
+  <h3>Running Text Broadcast Super Admin</h3>
+  <p>Running text dari Super Admin bisa tampil di <b>semua TV</b> atau hanya <b>TV/unit tertentu</b>, digabung dengan running text unit masing-masing.</p>
   <div style="text-align:left">
    <label>Running text broadcast</label><textarea id="bc-running" rows="3" maxlength="1000" placeholder="mis. Selamat datang di UIN Ar-Raniry Banda Aceh..."></textarea>
-   <label class="check"><input type="checkbox" id="bc-running-aktif" checked> Tampilkan running text broadcast di semua TV (On/Off)</label>
+   <label class="check"><input type="checkbox" id="bc-running-aktif" checked> Tampilkan running text broadcast (On/Off)</label>
+   <label>Tujuan display</label>
+   <label class="check"><input type="radio" name="bc-running-tujuan-mode" value="semua" checked onchange="gambarPilihanTujuan()"> Semua Display</label>
+   <label class="check"><input type="radio" name="bc-running-tujuan-mode" value="tertentu" onchange="gambarPilihanTujuan()"> Display / unit tertentu saja</label>
+   <div id="bc-running-tujuan-list" class="hidden" style="margin:6px 0 4px 22px"></div>
    <div class="aksi" style="margin-top:10px"><button class="btn kecil" onclick="simpanRunningBroadcast()">Simpan Running Text Broadcast</button></div>
    <p class="hint" id="bc-running-status"></p>
   </div>
@@ -1057,8 +1065,8 @@ async function muatSuper(manual){
  if(!superToken)return;
  try{
   const j=await api({action:'super_list',token:superToken});
-  superAkun=j.akun||[];gambarSuper();
-  try{const b=await api({action:'super_broadcast_load',token:superToken});broadcastItems=b.items||[];gambarBroadcast();if(b.runningBroadcast&&document.activeElement!==$('bc-running')){$('bc-running').value=b.runningBroadcast.teks||'';$('bc-running-aktif').checked=b.runningBroadcast.aktif!==false;}}catch(e){}
+  superAkun=j.akun||[];gambarSuper();gambarPilihanTujuan();
+  try{const b=await api({action:'super_broadcast_load',token:superToken});broadcastItems=b.items||[];gambarBroadcast();if(b.runningBroadcast&&document.activeElement!==$('bc-running')){$('bc-running').value=b.runningBroadcast.teks||'';$('bc-running-aktif').checked=b.runningBroadcast.aktif!==false;const tj=String(b.runningBroadcast.tujuan||'SEMUA');if(tj!==tujuanRunningTerakhir){tujuanRunningTerakhir=tj;setTujuan('bc-running-tujuan-mode','bc-running-tujuan-list',tj);}}}catch(e){}
   const el=$('super-muat');if(el)el.textContent='Terakhir diperbarui '+new Date().toLocaleTimeString('id-ID');
   if(manual)toast('Daftar pendaftar diperbarui: '+superAkun.filter(a=>a.status==='Menunggu').length+' menunggu');
  }catch(e){if(manual)alert(e.message);}
@@ -1123,6 +1131,39 @@ async function gantiPassword(){
  }catch(e){alert(e.message);}
 }
 
+let tujuanRunningTerakhir='';
+function akunTujuan(){return (superAkun||[]).filter(a=>a.status==='Disetujui'&&a.aktif);}
+function gambarPilihanTujuan(){
+ [['bc-tujuan-mode','bc-tujuan-list'],['bc-running-tujuan-mode','bc-running-tujuan-list']].forEach(([mode,listId])=>{
+  const el=$(listId);if(!el)return;
+  const tertentu=(document.querySelector('input[name="'+mode+'"]:checked')||{}).value==='tertentu';
+  el.classList.toggle('hidden',!tertentu);
+  const dipilih=new Set([...el.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value));
+  const akun=akunTujuan();
+  el.innerHTML=akun.length?akun.map(a=>`<label class="check"><input type="checkbox" value="${esc(a.username)}" ${dipilih.has(a.username)?'checked':''}> ${esc(a.unit||a.username)} <small>(${esc(a.username)})</small></label>`).join('')
+   :'<small>Belum ada akun unit disetujui & aktif.</small>';
+ });
+}
+function tujuanDipilih(mode,listId){
+ const tertentu=(document.querySelector('input[name="'+mode+'"]:checked')||{}).value==='tertentu';
+ if(!tertentu)return 'SEMUA';
+ const daftar=[...document.querySelectorAll('#'+listId+' input[type=checkbox]:checked')].map(x=>x.value);
+ return daftar.length?daftar.join(','):'';
+}
+function setTujuan(mode,listId,tujuan){
+ const t=String(tujuan||'SEMUA');
+ const tertentu=t&&t!=='SEMUA';
+ document.querySelectorAll('input[name="'+mode+'"]').forEach(r=>{r.checked=(r.value===(tertentu?'tertentu':'semua'));});
+ gambarPilihanTujuan();
+ const set=new Set(t.split(',').map(x=>x.trim()).filter(Boolean));
+ document.querySelectorAll('#'+listId+' input[type=checkbox]').forEach(c=>{c.checked=set.has(c.value);});
+}
+function labelTujuan(tujuan){
+ const t=String(tujuan||'SEMUA');
+ if(!t||t==='SEMUA')return 'Semua Display';
+ return t.split(',').map(u=>{const a=(superAkun||[]).find(x=>x.username===u.trim());return a?(a.unit||a.username):u.trim();}).join(', ');
+}
+
 function gambarBroadcast(){
  const el=$('super-broadcast');if(!el)return;
  if(!broadcastItems.length){el.innerHTML='<div class="pesan ok">Belum ada bahan broadcast.</div>';return;}
@@ -1133,7 +1174,7 @@ function gambarBroadcast(){
  el.innerHTML=Object.keys(grup).sort().reverse().map(k=>{
   const [th,bl]=k.split('-');
   return `<h4>${namaBulan[Number(bl)-1]||''} ${th} (${grup[k].length} bahan)</h4><table>`+
-   grup[k].map(it=>`<tr><td>${it.gambar?`<img src="${esc(it.gambar)}" style="width:90px;border-radius:8px">`:''}<b>${esc(it.judul)}</b><br><small>${esc(it.isi)} • ${esc(it.tanggal)} • ${it.jenis==='info'?'INFORMASI':'FLYER'}</small></td>
+   grup[k].map(it=>`<tr><td>${it.gambar?`<img src="${esc(it.gambar)}" style="width:90px;border-radius:8px">`:''}<b>${esc(it.judul)}</b><br><small>${esc(it.isi)} • ${esc(it.tanggal)} • ${it.jenis==='info'?'INFORMASI':'FLYER'} • Tujuan: ${esc(labelTujuan(it.tujuan))}</small></td>
     <td>${it.aktif!==false?'<span class="tag">ON</span>':'<span class="tag mati">OFF</span>'}</td>
     <td><div class="aksi">
      <button class="btn kecil abu" onclick="toggleBroadcast('${it.id}')">${it.aktif!==false?'Off':'On'}</button>
@@ -1149,10 +1190,11 @@ async function simpanBroadcast(){
 }
 async function simpanRunningBroadcast(){
  try{
-  const j=await api({action:'super_running_save',token:superToken,teks:$('bc-running').value.trim(),aktif:$('bc-running-aktif').checked});
-  if(j.runningBroadcast){$('bc-running').value=j.runningBroadcast.teks||'';$('bc-running-aktif').checked=j.runningBroadcast.aktif!==false;}
-  $('bc-running-status').textContent='Tersimpan. Running text broadcast tampil di semua TV user (update otomatis).';
-  toast('Running text broadcast tersimpan ke semua TV');
+  const tujuan=tujuanDipilih('bc-running-tujuan-mode','bc-running-tujuan-list');if(!tujuan){alert('Pilih minimal satu display/unit tujuan dulu.');return;}
+  const j=await api({action:'super_running_save',token:superToken,teks:$('bc-running').value.trim(),aktif:$('bc-running-aktif').checked,tujuan});
+  if(j.runningBroadcast){$('bc-running').value=j.runningBroadcast.teks||'';$('bc-running-aktif').checked=j.runningBroadcast.aktif!==false;tujuanRunningTerakhir=String(j.runningBroadcast.tujuan||'SEMUA');setTujuan('bc-running-tujuan-mode','bc-running-tujuan-list',tujuanRunningTerakhir);}
+  $('bc-running-status').textContent='Tersimpan. Running text broadcast tampil di: '+labelTujuan(tujuan)+' (update otomatis).';
+  toast('Running text broadcast tersimpan: '+labelTujuan(tujuan));
  }catch(e){alert(e.message);}
 }
 function simpanRunningUnit(){
@@ -1170,10 +1212,12 @@ async function tambahBroadcast(){
  let gambar=bcGambarData||$('bc-gambar').value.trim();
  const file=$('bc-file').files[0];
  if(file){gambar=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});}
+ const tujuan=tujuanDipilih('bc-tujuan-mode','bc-tujuan-list');
+ if(!tujuan){alert('Pilih minimal satu display/unit tujuan dulu.');return;}
  broadcastItems.unshift({id:'bc-'+Date.now(),aktif:true,jenis:$('bc-jenis').value,tema:'emerald',
-  judul,isi,gambar,tanggal:new Date().toISOString().slice(0,10),label:'Pengumuman Super Admin'});
+  judul,isi,gambar,tanggal:new Date().toISOString().slice(0,10),label:'Pengumuman Super Admin',tujuan});
  try{await simpanBroadcast();$('bc-judul').value='';$('bc-isi').value='';$('bc-gambar').value='';$('bc-file').value='';bcGambarData='';$('bc-pratinjau').innerHTML='';
-  toast('Bahan broadcast terkirim ke semua display');}catch(e){alert(e.message);}
+  toast('Bahan broadcast terkirim ke: '+labelTujuan(tujuan));}catch(e){alert(e.message);}
 }
 async function generateBroadcast(){
  const judul=$('bc-judul').value.trim()||'Pengumuman';
@@ -1186,7 +1230,7 @@ async function generateBroadcast(){
    'modern campus atmosphere, cinematic soft light, wide 16:9 composition with calm empty space, '+
    'no text, no words, no letters, no numbers, no watermark, no logo',status);
   bcGambarData=hasil.dataUrl;
-  $('bc-pratinjau').innerHTML=`<p><img src="${bcGambarData}" style="max-width:100%;border-radius:12px"></p><small>Gambar AI dibuat (${esc(hasil.jalur)}), klik Kirim ke Semua Display untuk memakainya.</small>`;
+  $('bc-pratinjau').innerHTML=`<p><img src="${bcGambarData}" style="max-width:100%;border-radius:12px"></p><small>Gambar AI dibuat (${esc(hasil.jalur)}), klik Kirim Broadcast untuk memakainya.</small>`;
  }catch(e){
   bcGambarData='';
   $('bc-pratinjau').innerHTML='<p><small>Generate AI belum berhasil: '+esc(e.message)+' Silakan coba lagi, upload gambar sendiri, atau isi URL gambar.</small></p>';
@@ -1194,16 +1238,17 @@ async function generateBroadcast(){
  btn.disabled=false;btn.textContent='Generate Gambar AI';
 }
 async function toggleBroadcast(id){const it=broadcastItems.find(x=>x.id===id);if(it)it.aktif=it.aktif===false;try{await simpanBroadcast();}catch(e){alert(e.message);}}
-async function hapusBroadcast(id){if(!confirm('Hapus bahan broadcast ini dari semua display?'))return;
+async function hapusBroadcast(id){if(!confirm('Hapus bahan broadcast ini?'))return;
  broadcastItems=broadcastItems.filter(x=>x.id!==id);try{await simpanBroadcast();}catch(e){alert(e.message);}}
 async function postUlangBroadcast(id){const i=broadcastItems.findIndex(x=>x.id===id);if(i<0)return;
  const it=broadcastItems.splice(i,1)[0];it.aktif=true;it.tanggal=new Date().toISOString().slice(0,10);
- broadcastItems.unshift(it);try{await simpanBroadcast();toast('Bahan dipost ulang ke semua display');}catch(e){alert(e.message);}}
+ broadcastItems.unshift(it);try{await simpanBroadcast();toast('Bahan dipost ulang ke: '+labelTujuan(it.tujuan));}catch(e){alert(e.message);}}
 function editBroadcast(id){const it=broadcastItems.find(x=>x.id===id);if(!it)return;
  $('bc-jenis').value=it.jenis==='info'?'info':'flyer';$('bc-judul').value=it.judul||'';
  $('bc-isi').value=it.isi||'';$('bc-gambar').value=it.gambar&&!String(it.gambar).startsWith('data:')?it.gambar:'';
+ setTujuan('bc-tujuan-mode','bc-tujuan-list',it.tujuan||'SEMUA');
  broadcastItems=broadcastItems.filter(x=>x.id!==id);gambarBroadcast();
- $('bc-judul').scrollIntoView({behavior:'smooth'});toast('Edit bahan, lalu klik Kirim ke Semua Display');}
+ $('bc-judul').scrollIntoView({behavior:'smooth'});toast('Edit bahan, lalu klik Kirim Broadcast');}
 
 async function setujui(username){
  try{const j=await api({action:'super_decide',token:superToken,username,keputusan:'Setujui'});superAkun=j.akun;gambarSuper();cekBackend();toast('Akun '+username+' disetujui');}
