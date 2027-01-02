@@ -1,6 +1,6 @@
 {
-  "catatan": "Web v19: indikator upload/simpan persen+tahap, hapus langsung hilang optimistik+rollback, antre otomatis saat server sibuk, backend v17 kunci cepat. APK shell v2.5 tetap.",
+  "catatan": "Web v20: upload banyak gambar sekaligus (flyer unit + broadcast), indikator per file+total, tiap gambar bahan terpisah. APK shell v2.5 tetap.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "versi": "2.5",
-  "web_versi": 19
+  "web_versi": 20
 }
