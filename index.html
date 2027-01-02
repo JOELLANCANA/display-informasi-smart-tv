@@ -295,9 +295,9 @@ html,body{height:100%}#display{height:100vh;height:100dvh}
 .flyer video.full{pointer-events:none}
 .flyer video.full::-webkit-media-controls,.flyer video.full::-webkit-media-controls-enclosure,.flyer video.full::-webkit-media-controls-panel,.flyer video.full::-webkit-media-controls-play-button,.flyer video.full::-webkit-media-controls-start-playback-button,.flyer video.full::-webkit-media-controls-timeline,.flyer video.full::-webkit-media-controls-current-time-display,.flyer video.full::-webkit-media-controls-time-remaining-display,.flyer video.full::-webkit-media-controls-mute-button,.flyer video.full::-webkit-media-controls-volume-slider,.flyer video.full::-webkit-media-controls-fullscreen-button,.flyer video.full::-webkit-media-controls-overflow-button,.flyer video.full::-webkit-media-controls-toggle-closed-captions-button,.flyer video.full::-webkit-media-controls-seek-back-button,.flyer video.full::-webkit-media-controls-seek-forward-button{display:none!important;-webkit-appearance:none;opacity:0!important;visibility:hidden!important}
 /* Video main = clear, hanya video: tanpa ikon kontrol, titik, bar, badge */
-.flyer.video-main .dots,.flyer.video-main .progress,.flyer.video-main .overlay,.flyer.video-main .video-muat{display:none!important}
-.flyer iframe{pointer-events:none!important}
-.video-muat{position:absolute;left:18px;bottom:52px;z-index:5;background:rgba(3,25,17,.82);color:#f7e7bb;border:1px solid #f5c542;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px}
+.flyer.video-main .dots,.flyer.video-main .progress,.flyer.video-main .overlay{display:none!important}
+.flyer video.full{pointer-events:none!important}
+.flyer.video-main{background:#000!important}
 .flyer .overlay{position:absolute;inset:auto 0 0 0;padding:90px 68px 54px;background:linear-gradient(transparent,rgba(3,25,17,.9))}
 .flyer .overlay h2{margin:16px 0 10px}.flyer .overlay p{white-space:pre-line}
 .flyer p{white-space:pre-line}.info p{white-space:pre-line}
@@ -978,7 +978,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=31; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=32; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'2.6',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk',b64:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
@@ -1909,18 +1909,18 @@ function kandidatVideo(url){
 function posterVideo(url){const id=idDriveDariUrl(url);return id?'https://drive.google.com/thumbnail?id='+id+'&sz=w1280':'';}
 /* Cache blob video: unduh penuh di latar sebelum giliran tampil, lalu putar
    dari memori -> langsung play, tanpa buffering/reload berulang. */
-const cacheVideo=new Map();
+const cacheVideo=new Map();const blobVideoSiap=new Map();
 function unduhVideoCache(url){
  const kandidat=kandidatVideo(url);if(!kandidat.length)return Promise.resolve('');
  const kunci=kandidat[0];
  if(cacheVideo.has(kunci))return cacheVideo.get(kunci);
  const janji=(async()=>{
-  if(kunci.indexOf('data:')===0||kunci.indexOf('blob:')===0)return kunci;
+  if(kunci.indexOf('data:')===0||kunci.indexOf('blob:')===0){blobVideoSiap.set(kunci,kunci);return kunci;}
   const r=await fetch(kunci,{cache:'force-cache'});
   if(!r.ok)throw new Error('unduh video '+r.status);
   const b=await r.blob();
   if(b.size<10000||!/video|octet/.test(b.type||'video'))throw new Error('bukan video');
-  return URL.createObjectURL(new Blob([b],{type:'video/mp4'}));
+  const u=URL.createObjectURL(new Blob([b],{type:'video/mp4'}));blobVideoSiap.set(kunci,u);return u;
  })().catch(()=>{cacheVideo.delete(kunci);return '';});
  cacheVideo.set(kunci,janji);return janji;
 }
@@ -1932,7 +1932,7 @@ async function preloadSemuaVideo(){
   // Buang blob video yang sudah tidak aktif agar memori TV tidak bocor.
   const kunciAktif=new Set(daftar.map(it=>kandidatVideo(it.gambar)[0]));
   for(const [kunci,janji] of [...cacheVideo]){
-   if(!kunciAktif.has(kunci)){cacheVideo.delete(kunci);
+   if(!kunciAktif.has(kunci)){cacheVideo.delete(kunci);blobVideoSiap.delete(kunci);
     janji.then(u=>{if(u&&u.indexOf('blob:')===0)URL.revokeObjectURL(u);}).catch(()=>{});}}
   let i=0;const pekerja=async()=>{while(i<daftar.length){const it=daftar[i++];await unduhVideoCache(it.gambar);}};
   await Promise.all([pekerja(),pekerja()]);
@@ -1999,7 +1999,9 @@ function putarFlyer(ulang){
  document.body.style.background=temaTampil?'':`linear-gradient(135deg,${gelap},${warna})`;
  $('display').style.background=temaTampil?'':`linear-gradient(135deg,${gelap},${warna})`;
  const idFlyer=String(f.id||f.judul||'');
- const tandaFlyer=idFlyer+'|'+(f.jenis||'')+'|'+String(f.gambar||'').length+'|'+String(f.gambar||'').slice(0,160)+'|'+(f.judul||'')+'|'+(f.isi||'');
+ const tandaFlyer=f.jenis==='video'
+  ?idFlyer+'|video|'+String(f.gambar||'')
+  :idFlyer+'|'+(f.jenis||'')+'|'+String(f.gambar||'').length+'|'+String(f.gambar||'').slice(0,160)+'|'+(f.judul||'')+'|'+(f.isi||'');
  if(ulang&&window.__tandaFlyer===tandaFlyer&&elFlyer.querySelector('video.full,img.full')){
   const d=$('dots');if(d)d.innerHTML=list.map((_,i)=>`<span class="${i===(idx%Math.max(1,list.length))?'on':''}"></span>`).join('');
   if(window.__pastikanVideoMain)window.__pastikanVideoMain();
@@ -2012,16 +2014,16 @@ function putarFlyer(ulang){
  }
  window.__tandaFlyer=tandaFlyer;
  const berganti=window.__flyerTerakhirId!==undefined&&window.__flyerTerakhirId!==idFlyer;
- const htmlLama=(berganti&&modeTransisi==='merge')?elFlyer.innerHTML:'';
+ const htmlLama=(berganti&&modeTransisi==='merge'&&!elFlyer.querySelector('video.full'))?elFlyer.innerHTML:'';
  const bgLama=elFlyer.style.background;
  window.__flyerTerakhirId=idFlyer;
- elFlyer.dataset.transisi=modeTransisi;elFlyer.classList.remove('video-main');
+ elFlyer.dataset.transisi=modeTransisi;elFlyer.classList.toggle('video-main',!!sumberVideo);
  elFlyer.classList.remove('transisi-slide','transisi-zoom','transisi-fade','transisi-merge','transisi-flip','transisi-kenburns');
  elFlyer.style.background=`linear-gradient(140deg,${warna},${gelap})`;
  elFlyer.innerHTML='<div class="progress" id="progress"></div><div class="dots" id="dots"></div>'+
-  (sumberVideo?`<video class="full" src="${esc(kandidatVideo(sumberVideo)[0]||sumberVideo)}" ${MODE_APK?'':'muted'} autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback noplaybackrate" tabindex="-1" ${posterVideo(sumberVideo)?`poster="${esc(posterVideo(sumberVideo))}"`:''}></video><div class="video-muat" id="video-muat">🎥 Memuat video…</div>`
+  (sumberVideo?`<video class="full" data-video-id="${esc(idFlyer)}" src="${esc(blobVideoSiap.get(kandidatVideo(sumberVideo)[0])||kandidatVideo(sumberVideo)[0]||sumberVideo)}" ${MODE_APK?'':'muted'} autoplay playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback noplaybackrate" tabindex="-1" ${posterVideo(sumberVideo)?`poster="${esc(posterVideo(sumberVideo))}"`:''}></video>`
    :kandidat.length?`<img class="full" src="${esc(kandidat[0])}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:'')+
-  (((kandidat.length||sumberVideo)&&!(f.judul||'').trim()&&!(f.isi||'').trim())?'':`<div class="${(kandidat.length||sumberVideo)?'overlay':''}"><span class="badge">${esc((f.label||s.badge||akunAktif.badge||'INFORMASI').toUpperCase().slice(0,42))}</span>${(f.judul||'').trim()?`<h2>${esc(f.judul)}</h2>`:''}${(f.isi||'').trim()?`<p>${esc(f.isi)}</p>`:''}</div>`);
+  ((sumberVideo||(kandidat.length&&!(f.judul||'').trim()&&!(f.isi||'').trim()))?'':`<div class="${(kandidat.length||sumberVideo)?'overlay':''}"><span class="badge">${esc((f.label||s.badge||akunAktif.badge||'INFORMASI').toUpperCase().slice(0,42))}</span>${(f.judul||'').trim()?`<h2>${esc(f.judul)}</h2>`:''}${(f.isi||'').trim()?`<p>${esc(f.isi)}</p>`:''}</div>`);
  $('dots').innerHTML=list.map((_,i)=>`<span class="${i===(idx%Math.max(1,list.length))?'on':''}"></span>`).join('');
  let durasi=f.jenis==='video'
   ?Math.min(120,Math.max(3,Number(f.durasiVideo)||120))*1000
@@ -2039,7 +2041,7 @@ function putarFlyer(ulang){
  const vid=elFlyer.querySelector('video.full');
  if(vid){
   const kandidat=kandidatVideo(sumberVideo);let idxSumber=0,percobaan=0,sudahMain=false;
-  const muat=$('video-muat');
+  const muat=null;
   // Suara otomatis penuh, tanpa tombol/ikon apa pun di layar.
   // APK: WebView setMediaPlaybackRequiresUserGesture(false) -> langsung bersuara.
   // Browser: coba bersuara dulu; bila diblokir, jalan muted lalu unmute
@@ -2066,19 +2068,15 @@ function putarFlyer(ulang){
   };
   window.__pastikanVideoMain=()=>{if(!vid.isConnected)return;if(vid.paused)cobaMain();else if(vid.muted)nyalakanSuara();};
   window.__nyalakanSuaraVideo=nyalakanSuara;
-  let terjadwal=false;
-  const jadwalSetelahMain=()=>{
-   if(terjadwal)return;terjadwal=true;
-   const sisa=isFinite(vid.duration)&&vid.duration>0?Math.max(3,vid.duration-(vid.currentTime||0)):durasi/1000;
-   jadwalBerikut(Math.min(120,sisa)*1000);
-  };
+  // TANPA timer rotasi untuk video: ganti bahan HANYA saat 'ended',
+  // supaya video selalu play normal sampai selesai.
+  const jadwalSetelahMain=()=>{};
   /* Unduh penuh paralel; bila selesai sebelum video jalan, tukar ke blob
      memori sekali saja. Bila sudah jalan streaming, cache untuk putaran berikut. */
   unduhVideoCache(sumberVideo).then(blobUrl=>{
    if(!blobUrl||!vid.isConnected||window.__flyerTerakhirId!==idFlyer)return;
-   if(!sudahMain&&vid.src!==blobUrl){vid.src=blobUrl;vid.load();cobaMain();}
+   if(!sudahMain&&vid.src!==blobUrl&&vid.readyState===0&&!(vid.currentTime>0)){vid.src=blobUrl;vid.load();cobaMain();}
   });
-  setTimeout(()=>{if(!sudahMain&&vid.isConnected&&window.__flyerTerakhirId===idFlyer)jadwalSetelahMain();},60000);
   vid.addEventListener('playing',()=>{
    sudahMain=true;if(muat)muat.style.display='none';elFlyer.classList.add('video-main');jadwalSetelahMain();
    if(vid.muted&&percobaanUnmute<6){
@@ -2090,30 +2088,34 @@ function putarFlyer(ulang){
   ['waiting','stalled'].forEach(ev=>vid.addEventListener(ev,()=>{
    setTimeout(()=>{if(vid.isConnected&&window.__flyerTerakhirId===idFlyer&&vid.paused)cobaMain();},1200);}));
   vid.addEventListener('ended',()=>{
-   if(vid.isConnected&&window.__flyerTerakhirId===idFlyer&&list.length>1){idx=(idx+1)%list.length;putarFlyer();}});
+   if(!vid.isConnected||window.__flyerTerakhirId!==idFlyer)return;
+   if(list.length>1){idx=(idx+1)%list.length;putarFlyer();}
+   else{try{vid.currentTime=0;}catch(e){}cobaMain();}});
   let tandaProgres='',tanpaProgres=0,putaranGagal=0;
   const sumberBerikutnya=()=>{
    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected||sudahMain)return;
-   if(idxSumber<kandidat.length-1){idxSumber++;tanpaProgres=0;vid.src=kandidat[idxSumber];vid.load();cobaMain();}
-   else if(++putaranGagal>=2&&idDriveDariUrl(sumberVideo)){
-    // Cadangan terakhir: pemutar preview Drive (autoplay) bila elemen video
-    // TV/browser tetap gagal memuat MP4 langsung.
-    const ifr=document.createElement('iframe');
-    ifr.src='https://drive.google.com/file/d/'+idDriveDariUrl(sumberVideo)+'/preview?autoplay=1&mute=0&rm=minimal';elFlyer.classList.add('video-main');
-    ifr.allow='autoplay; encrypted-media';ifr.allowFullscreen=true;
-    ifr.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000';
-    vid.replaceWith(ifr);if(muat)muat.style.display='none';
-   }
-   else{idxSumber=0;tanpaProgres=0;vid.src=kandidat[0];vid.load();cobaMain();
-    if(muat)muat.textContent='🎥 Memuat video…';}
+   // DILARANG iframe preview Drive: pemutar Google menampilkan kontrol
+   // pause/CC/settings dan loading hitam. Elemen <video> saja, selamanya.
+   if(idxSumber<kandidat.length-1){idxSumber++;tanpaProgres=0;vid.src=kandidat[idxSumber];vid.load();cobaMain();return;}
+   // Semua URL langsung gagal: unduh penuh jadi blob lalu putar dari memori.
+   // Tidak mengulang URL yang sama (itu penyebab memuat-berulang).
+   putaranGagal++;tanpaProgres=0;
+   cacheVideo.delete(kandidat[0]);
+   setTimeout(()=>{
+    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected||sudahMain)return;
+    unduhVideoCache(sumberVideo).then(blobUrl=>{
+     if(blobUrl&&vid.isConnected&&window.__flyerTerakhirId===idFlyer&&!sudahMain&&vid.src!==blobUrl){
+      vid.src=blobUrl;vid.load();cobaMain();}
+     else if(!blobUrl&&vid.isConnected&&window.__flyerTerakhirId===idFlyer&&!sudahMain)sumberBerikutnya();
+    });
+   },Math.min(15000,2000*putaranGagal));
   };
   vid.addEventListener('error',()=>{if(!sudahMain)sumberBerikutnya();},true);
   ['progress','loadedmetadata','canplay','playing'].forEach(ev=>vid.addEventListener(ev,()=>{tanpaProgres=0;}));
   const pengawas=setInterval(()=>{
    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected){clearInterval(pengawas);return;}
    percobaan++;
-   if(vid.paused)cobaMain();
-   else if(vid.muted&&percobaan%2===0)nyalakanSuara();
+   if(vid.paused&&!vid.ended)cobaMain();
    if(!sudahMain){
     // MP4 hasil upload moov-nya di akhir file: browser perlu waktu mengambil
     // ekor file dari Drive. Mengganti sumber terlalu cepat mereset muatan
@@ -2124,8 +2126,7 @@ function putarFlyer(ulang){
     if(tanda!==tandaProgres){tandaProgres=tanda;tanpaProgres=0;}else tanpaProgres++;
     if(tanpaProgres>=30)sumberBerikutnya(); /* 60 dtk: jangan reset muatan/blob */
    }
-   if(sudahMain&&!vid.paused&&!vid.muted&&percobaan>8)clearInterval(pengawas);
-   if(percobaan>90)clearInterval(pengawas);
+   if(sudahMain&&!vid.paused&&percobaan>8)clearInterval(pengawas);
   },2000);
   cobaMain();
   /* timer rotasi dimulai saat benar-benar playing (jadwalSetelahMain) */}
