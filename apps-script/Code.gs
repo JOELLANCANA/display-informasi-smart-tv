@@ -888,7 +888,11 @@ function pisahItems_(items) {
       judul:teksBersih_(it.judul, 300), isi:String(it.isi || '').slice(0, 4000),
       tanggal:tanggalValid_(it.tanggal) || tanggalHariIni_(), label:teksBersih_(it.label, 120),
       tujuan:tujuanNormal_(it.tujuan) };
-    if (it.jenis === 'info') info.push(dasar);
+    if (it.jenis === 'info') {
+      if (!dasar.judul || !String(dasar.isi || '').trim())
+        throw new Error('Informasi/pengumuman panel wajib ada judul dan deskripsi.');
+      info.push(dasar);
+    }
     else { dasar.jenis = it.jenis === 'gambar' ? 'gambar' : 'flyer';
       dasar.gambar = gambarUntukSheet_(it); flyer.push(dasar); }
   });

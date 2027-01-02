@@ -575,9 +575,12 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <h2 class="judul">Pengumuman &amp; Bahan Broadcast Super Admin</h2>
   <p>Bahan dari Super Admin bisa dikirim ke <b>semua display</b> atau hanya <b>display/unit tertentu</b>, di samping bahan unit masing-masing.</p>
   <div style="text-align:left">
-   <label>Jenis bahan</label><select id="bc-jenis"><option value="flyer">Flyer</option><option value="info">Informasi / Pengumuman panel</option></select>
-   <label>Judul pengumuman</label><input id="bc-judul" placeholder="Judul pengumuman untuk semua display">
-   <label>Isi pengumuman</label><textarea id="bc-isi" rows="3" placeholder="Isi pengumuman"></textarea>
+   <label>Jenis bahan</label><select id="bc-jenis" onchange="sesuaikanFormBroadcast()"><option value="flyer">Flyer</option><option value="info">Informasi / Pengumuman panel</option></select>
+   <div id="bc-judul-isi" class="hidden">
+   <label>Judul informasi/pengumuman *</label><input id="bc-judul" placeholder="Judul wajib untuk informasi/pengumuman panel">
+   <label>Deskripsi / isi informasi *</label><textarea id="bc-isi" rows="3" placeholder="Deskripsi wajib untuk informasi/pengumuman panel"></textarea>
+   </div>
+   <p class="hint" id="bc-jenis-hint">Jenis Flyer: tidak perlu judul dan deskripsi, cukup gambar flyer.</p>
    <label>Gambar bahan (upload sendiri, opsional)</label><input type="file" id="bc-file" accept="image/*">
    <label>atau URL gambar</label><input id="bc-gambar" placeholder="https://...">
    <label>Tujuan display</label>
@@ -644,10 +647,10 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
       <option>Wisuda &amp; Prestasi</option><option>Ramadhan &amp; Kajian</option><option>Literasi &amp; Buku</option>
     </select></div>
    </div>
-   <label>Judul flyer / acara</label>
+   <label>Judul flyer / acara (opsional)</label>
    <input id="e-judul" placeholder="mis. Literasi Digital untuk Kampus Berintegritas">
-   <label>Isi singkat flyer</label>
-   <textarea id="e-isi" placeholder="Tulis keterangan singkat acara yang tampil di bawah judul"></textarea>
+   <label>Isi singkat flyer (opsional)</label>
+   <textarea id="e-isi" placeholder="Opsional — flyer tidak perlu judul dan deskripsi"></textarea>
    <div class="source-grid">
     <label class="choice aktif" id="choice-generate">
      <span class="choice-head"><input type="radio" name="sumber-gambar" value="generate" checked onchange="pilihSumber('generate')">
@@ -726,8 +729,8 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
    <div class="lock" style="margin-top:16px">URL endpoint Apps Script terkunci di aplikasi dan tidak bisa diedit/dihapus dari panel ini.</div>
   </div>
   <div class="panel"><h2>Tambah / Edit Informasi</h2>
-   <label>Judul informasi</label><input id="i-judul" placeholder="mis. Pengumuman">
-   <label>Isi informasi</label><textarea id="i-isi" placeholder="Isi informasi panel samping"></textarea>
+   <label>Judul informasi *</label><input id="i-judul" placeholder="mis. Pengumuman">
+   <label>Deskripsi / isi informasi *</label><textarea id="i-isi" placeholder="Isi informasi panel samping"></textarea>
    <button class="btn" onclick="simpanInfo()">Simpan Informasi</button>
    <button class="btn abu" style="margin-top:10px" onclick="batalEditInfo()">Batal Edit</button>
    <p class="hint">Informasi juga tampil di Arsip Saya dan bisa di-On/Off, Edit, Hapus, Post Ulang.</p>
@@ -1174,7 +1177,7 @@ function gambarBroadcast(){
  el.innerHTML=Object.keys(grup).sort().reverse().map(k=>{
   const [th,bl]=k.split('-');
   return `<h4>${namaBulan[Number(bl)-1]||''} ${th} (${grup[k].length} bahan)</h4><table>`+
-   grup[k].map(it=>`<tr><td>${it.gambar?`<img src="${esc(it.gambar)}" style="width:90px;border-radius:8px">`:''}<b>${esc(it.judul)}</b><br><small>${esc(it.isi)} • ${esc(it.tanggal)} • ${it.jenis==='info'?'INFORMASI':'FLYER'} • Tujuan: ${esc(labelTujuan(it.tujuan))}</small></td>
+   grup[k].map(it=>`<tr><td>${it.gambar?`<img src="${esc(it.gambar)}" style="width:90px;border-radius:8px">`:''}<b>${esc(it.judul||'Flyer (tanpa judul)')}</b><br><small>${esc(it.isi)} • ${esc(it.tanggal)} • ${it.jenis==='info'?'INFORMASI':'FLYER'} • Tujuan: ${esc(labelTujuan(it.tujuan))}</small></td>
     <td>${it.aktif!==false?'<span class="tag">ON</span>':'<span class="tag mati">OFF</span>'}</td>
     <td><div class="aksi">
      <button class="btn kecil abu" onclick="toggleBroadcast('${it.id}')">${it.aktif!==false?'Off':'On'}</button>
@@ -1206,15 +1209,25 @@ function simpanRunningUnit(){
  const st=$('r-status');if(st)st.textContent='Tersimpan. Running text tampil di display TV unit ini (update otomatis).';
  toast('Running text unit tersimpan');
 }
+function sesuaikanFormBroadcast(){
+ const info=$('bc-jenis').value==='info';
+ $('bc-judul-isi').classList.toggle('hidden',!info);
+ $('bc-jenis-hint').textContent=info
+  ?'Jenis Informasi/Pengumuman panel: judul dan deskripsi wajib diisi.'
+  :'Jenis Flyer: tidak perlu judul dan deskripsi, cukup gambar flyer.';
+}
 async function tambahBroadcast(){
- const judul=$('bc-judul').value.trim(), isi=$('bc-isi').value.trim();
- if(!judul&&!isi){alert('Isi judul atau isi pengumuman dulu.');return;}
+ const jenis=$('bc-jenis').value;
+ const judul=jenis==='info'?$('bc-judul').value.trim():'';
+ const isi=jenis==='info'?$('bc-isi').value.trim():'';
+ if(jenis==='info'&&(!judul||!isi)){alert('Informasi/pengumuman panel wajib ada judul dan deskripsi.');return;}
  let gambar=bcGambarData||$('bc-gambar').value.trim();
  const file=$('bc-file').files[0];
  if(file){gambar=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});}
+ if(jenis!=='info'&&!gambar){alert('Flyer cukup gambar: upload gambar, isi URL gambar, atau Generate Gambar AI dulu.');return;}
  const tujuan=tujuanDipilih('bc-tujuan-mode','bc-tujuan-list');
  if(!tujuan){alert('Pilih minimal satu display/unit tujuan dulu.');return;}
- broadcastItems.unshift({id:'bc-'+Date.now(),aktif:true,jenis:$('bc-jenis').value,tema:'emerald',
+ broadcastItems.unshift({id:'bc-'+Date.now(),aktif:true,jenis,tema:'emerald',
   judul,isi,gambar,tanggal:new Date().toISOString().slice(0,10),label:'Pengumuman Super Admin',tujuan});
  try{await simpanBroadcast();$('bc-judul').value='';$('bc-isi').value='';$('bc-gambar').value='';$('bc-file').value='';bcGambarData='';$('bc-pratinjau').innerHTML='';
   toast('Bahan broadcast terkirim ke: '+labelTujuan(tujuan));}catch(e){alert(e.message);}
@@ -1244,7 +1257,7 @@ async function postUlangBroadcast(id){const i=broadcastItems.findIndex(x=>x.id==
  const it=broadcastItems.splice(i,1)[0];it.aktif=true;it.tanggal=new Date().toISOString().slice(0,10);
  broadcastItems.unshift(it);try{await simpanBroadcast();toast('Bahan dipost ulang ke: '+labelTujuan(it.tujuan));}catch(e){alert(e.message);}}
 function editBroadcast(id){const it=broadcastItems.find(x=>x.id===id);if(!it)return;
- $('bc-jenis').value=it.jenis==='info'?'info':'flyer';$('bc-judul').value=it.judul||'';
+ $('bc-jenis').value=it.jenis==='info'?'info':'flyer';sesuaikanFormBroadcast();$('bc-judul').value=it.judul||'';
  $('bc-isi').value=it.isi||'';$('bc-gambar').value=it.gambar&&!String(it.gambar).startsWith('data:')?it.gambar:'';
  setTujuan('bc-tujuan-mode','bc-tujuan-list',it.tujuan||'SEMUA');
  broadcastItems=broadcastItems.filter(x=>x.id!==id);gambarBroadcast();
@@ -1432,7 +1445,7 @@ function motifAcara(ctx,tema,gaya,x,y,warna){
 }
 function buatGambarGenerate(varian){
  const a={warna:(data&&data.setting&&data.setting.warna)||akunAktif.warna,gelap:(data&&data.setting&&data.setting.gelap)||akunAktif.gelap,nama:(data&&data.setting&&data.setting.nama)||akunAktif.header},tema=$('e-tema').value.trim()||'Acara Kampus',
-  judul=$('e-judul').value.trim()||'Judul Acara',isi=$('e-isi').value.trim()||'Informasi acara unit ini.',
+  judul=$('e-judul').value.trim()||tema,isi=$('e-isi').value.trim(),
   gaya=$('e-gaya').value;
  const c=document.createElement('canvas');c.width=1280;c.height=720;const ctx=c.getContext('2d');
  const palet=[
@@ -1460,9 +1473,9 @@ function buatGambarGenerate(varian){
 }
 function generateGambar(){
  const tema=$('e-tema').value.trim(),judul=$('e-judul').value.trim();
- if(!tema||!judul){$('gen-status').textContent='Isi tema acara dan judul terlebih dahulu, lalu tekan Generate.';return;}
+ if(!tema){$('gen-status').textContent='Isi tema acara terlebih dahulu, lalu tekan Generate. Judul flyer opsional.';return;}
  pilihSumber('generate');hasilJenis='generate';
- $('gen-status').textContent='Membuat gambar dari tema "'+tema+'" dan judul "'+judul+'" ...';
+ $('gen-status').textContent='Membuat gambar dari tema "'+tema+'"'+(judul?' dan judul "'+judul+'"':'')+' ...';
  hasilGenerate=[0,1,2].map(buatGambarGenerate);
  $('gen-results').innerHTML=hasilGenerate.map((src,i)=>
   `<button type="button" class="gen-card" id="gen-card-${i}" onclick="pilihHasilGenerate(${i})">
@@ -1609,7 +1622,7 @@ async function buatGambarAI(prompt,status){
 }
 async function generateAI(){
  const tema=$('e-tema').value.trim(),judul=$('e-judul').value.trim();
- if(!tema||!judul){$('ai-status').textContent='Isi tema acara dan judul terlebih dahulu, lalu tekan Generate Gambar AI.';return;}
+ if(!tema){$('ai-status').textContent='Isi tema acara terlebih dahulu, lalu tekan Generate Gambar AI. Judul flyer opsional.';return;}
  pilihSumber('ai');
  const btn=$('btn-ai');btn.disabled=true;btn.textContent='AI sedang membuat gambar...';
  const status=t=>{$('ai-status').textContent=t;};
@@ -1651,7 +1664,7 @@ function uploadGambar(event){
 function perbaruiPreview(){
  if(!akunAktif)return;
  const tema=$('e-tema').value.trim()||(data.setting.badge||akunAktif.badge),
-  judul=$('e-judul').value.trim()||'Judul flyer Anda',isi=$('e-isi').value.trim()||'Hasil generate atau upload akan tampil di sini.';
+  judul=$('e-judul').value.trim(),isi=$('e-isi').value.trim();
  $('preview-badge').textContent=tema.toUpperCase();$('preview-judul').textContent=judul;$('preview-isi').textContent=isi;
  const img=$('preview-img');
  document.querySelector('.preview-overlay').style.display=(sumberGambar==='upload'||sumberGambar==='ai')?'block':'none';
@@ -1661,8 +1674,7 @@ function perbaruiPreview(){
 }
 function pakaiGambar(){
  if(!data)return;
- const judul=$('e-judul').value.trim(),isi=$('e-isi').value.trim()||$('e-tema').value.trim();
- if(!judul){$('editor-status').textContent='Isi judul flyer terlebih dahulu.';return;}
+ const judul=$('e-judul').value.trim(),isi=$('e-isi').value.trim();
  if(!gambarTerpilih){$('editor-status').textContent='Generate gambar atau upload gambar sendiri terlebih dahulu.';return;}
  const hariIni=new Date().toISOString().slice(0,10);
  if(editing&&editing.jenis==='flyer'){
@@ -1674,7 +1686,7 @@ function pakaiGambar(){
    gambar:gambarTerpilih,label:labelGambar||'Gambar flyer',aktif:true,tanggal:hariIni});
  }
  idx=0;segarkanAdmin();jadwalSimpan();
- $('editor-status').innerHTML='Berhasil: flyer <b>'+esc(judul)+'</b> memakai <b>'+esc(labelGambar)+'</b>, aktif dan masuk urutan pertama display unit ini.';
+ $('editor-status').innerHTML='Berhasil: flyer'+(judul?' <b>'+esc(judul)+'</b>':'')+' memakai <b>'+esc(labelGambar)+'</b>, aktif dan masuk urutan pertama display unit ini.';
  toast('Flyer tersimpan');
 }
 
@@ -1691,7 +1703,7 @@ function renderArsip(){
   kelompok.get(kunci).items.push(x);});
  const item=x=>{const d=tanggalItem(x),kandidat=kandidatGambar(x.gambar);return `<div class="arsip-item">
   ${kandidat.length?`<img src="${esc(kandidat[0])}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:''}
-  <div class="isi"><b>${esc(x.judul)}</b> ${x.aktif!==false?'<span class="tag">ON • TAMPIL</span>':'<span class="tag mati">OFF • SEMBUNYI</span>'}
+  <div class="isi"><b>${esc(x.judul||'Flyer (tanpa judul)')}</b> ${x.aktif!==false?'<span class="tag">ON • TAMPIL</span>':'<span class="tag mati">OFF • SEMBUNYI</span>'}
   <span class="tag">${x.jenis==='info'?'INFORMASI':'FLYER'}</span>
   <br><span class="arsip-tanggal">${d.getDate()} ${namaBulan[d.getMonth()]} ${d.getFullYear()}</span>
   <br><small>${esc(x.isi)}${x.label?' • '+esc(x.label):''}</small></div>
@@ -1738,7 +1750,7 @@ function postUlang(id){
 }
 function simpanInfo(){
  const judul=$('i-judul').value.trim(),isi=$('i-isi').value.trim();
- if(!judul){alert('Judul informasi wajib diisi.');return;}
+ if(!judul||!isi){alert('Informasi wajib ada judul dan deskripsi.');return;}
  const hariIni=new Date().toISOString().slice(0,10);
  if(infoEditId){const it=cariItem(infoEditId);if(it)Object.assign(it,{judul,isi,aktif:true,tanggal:hariIni});}
  else{
@@ -1767,7 +1779,7 @@ function segarkanAdmin(){
  renderArsip();
  $('a-flyer').innerHTML=data.items.filter(i=>i.jenis!=='info').map(f=>{
   const k=kandidatGambar(f.gambar);
-  return `<div class="row"><span><b>${esc(f.judul)}</b> ${f.aktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(f.isi)}${f.label?' • '+esc(f.label):''}</small></span>${k.length?`<img class="thumb-flyer" src="${esc(k[0])}" data-cadangan="${esc(k.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:''}</div>`;}).join('')||'<p>Belum ada flyer.</p>';
+  return `<div class="row"><span><b>${esc(f.judul||'Flyer (tanpa judul)')}</b> ${f.aktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(f.isi)}${f.label?' • '+esc(f.label):''}</small></span>${k.length?`<img class="thumb-flyer" src="${esc(k[0])}" data-cadangan="${esc(k.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:''}</div>`;}).join('')||'<p>Belum ada flyer.</p>';
  $('a-info').innerHTML=data.items.filter(i=>i.jenis==='info').map(i=>`<div class="row"><span><b>${esc(i.judul)}</b> ${i.aktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(i.isi)}</small></span></div>`).join('')
   +`<div class="row"><span><b>Running text unit</b> ${data.setting.runningAktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(data.setting.running)}</small></span></div>`;
  const s=data.setting;
