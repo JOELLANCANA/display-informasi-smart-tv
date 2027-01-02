@@ -1,5 +1,5 @@
 // Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 19 (upload video MP4 maks 2 menit/20MB ke Drive, putar bergantian flyer; efek transisi flyer slide/zoom/fade/merge/flip/ken burns per admin unit + transisi broadcast Super Admin; kunci cepat: gambar diproses sebelum kunci, antre ramah; teks header judul/subjudul per admin unit tersinkron ke akun/Super Admin; Super Admin reset konten semua unit+broadcast atau unit tertentu dengan backup; target display v12, cadangan gambar v11 tetap).
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 20 (perbaikan izin DriveApp video: folder lama ditolak scope -> buat file Drive milik aplikasi -> fallback Video_Data di spreadsheet; upload video MP4 maks 2 menit/20MB ke Drive, putar bergantian flyer; efek transisi flyer slide/zoom/fade/merge/flip/ken burns per admin unit + transisi broadcast Super Admin; kunci cepat: gambar diproses sebelum kunci, antre ramah; teks header judul/subjudul per admin unit tersinkron ke akun/Super Admin; Super Admin reset konten semua unit+broadcast atau unit tertentu dengan backup; target display v12, cadangan gambar v11 tetap).
 // Satu spreadsheet induk, data tiap unit terpisah:
 //   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
 // Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
@@ -60,7 +60,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:19, videoMp4:true, transisiFlyer:true, temaBroadcast:true, kunciCepat:true, antreOtomatis:true, simpanCepat:true, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
+      ok:true, app:'display-informasi-smart-tv', versi:20, videoMp4:true, videoDriveFallback:true, transisiFlyer:true, temaBroadcast:true, kunciCepat:true, antreOtomatis:true, simpanCepat:true, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -1215,6 +1215,7 @@ function urlVideoLangsung_(url) {
   if (!u || u.indexOf('data:') === 0) return u;
   if (u.indexOf('drivevideo:') === 0)
     return 'https://drive.usercontent.google.com/download?id=' + u.slice(11) + '&export=download';
+  if (u.indexOf('sheetvideo:') === 0) return bacaVideoSheet_(u.slice(11));
   var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/);
   return m ? 'https://drive.usercontent.google.com/download?id=' + m[1] + '&export=download' : u;
 }
@@ -1233,7 +1234,7 @@ function gambarUntukSheet_(it) {
   const g = String(it.gambar || '').trim();
   if (it.jenis === 'video') {
     if (!g) throw new Error('Video MP4 belum dipilih.');
-    if (g.indexOf('drivevideo:') === 0) return g;
+    if (g.indexOf('drivevideo:') === 0 || g.indexOf('sheetvideo:') === 0) return g;
     if (g.indexOf('data:') === 0) {
       const mv = g.match(/^data:([^;]+);base64,(.*)$/);
       if (!mv || !/video\/mp4/i.test(mv[1]))
@@ -1242,13 +1243,7 @@ function gambarUntukSheet_(it) {
         throw new Error('Video melebihi ukuran maksimal 20 MB. Kompres video dulu.');
       const blobVideo = Utilities.newBlob(Utilities.base64Decode(mv[2]), 'video/mp4',
         'video-' + String(it.id || Date.now()) + '.mp4');
-      try {
-        const fv = DriveApp.getFolderById(FOLDER_ID).createFile(blobVideo);
-        fv.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-        return 'drivevideo:' + fv.getId();
-      } catch (e) {
-        throw new Error('Video gagal disimpan ke Drive: ' + String(e.message || e));
-      }
+      return simpanVideoDrive_(blobVideo, mv[2]);
     }
     return g;
   }
@@ -1276,13 +1271,71 @@ function gambarUntukSheet_(it) {
   }
   return urlGambarLangsung_(g);
 }
+
+function buatFileDrive_(blob) {
+  // Folder lama (dibuat manual) butuh scope Drive penuh; scope drive.file
+  // menolak getFolderById dengan "Akses ditolak: DriveApp". File yang
+  // dibuat aplikasi sendiri tetap diizinkan scope drive.file, jadi coba
+  // folder tujuan dulu lalu root Drive milik aplikasi.
+  try {
+    const f = DriveApp.getFolderById(FOLDER_ID).createFile(blob);
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return f;
+  } catch (eFolder) {
+    const f2 = DriveApp.createFile(blob);
+    f2.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return f2;
+  }
+}
+function simpanVideoDrive_(blobVideo, b64) {
+  try {
+    return 'drivevideo:' + buatFileDrive_(blobVideo).getId();
+  } catch (e) {
+    // Cadangan terakhir: potong base64 ke sheet Video_Data (seperti
+    // Gambar_Data) agar broadcast video tidak gagal total karena izin.
+    try { return simpanVideoSheet_(b64); }
+    catch (e2) {
+      throw new Error('Video belum bisa disimpan. Periksa izin Drive aplikasi lalu coba lagi. (' +
+        String(e.message || e) + ')');
+    }
+  }
+}
+function simpanVideoSheet_(b64) {
+  const id = 'v' + sha256Hex_(b64.slice(0, 5000) + b64.slice(-5000) + ':' + b64.length).slice(0, 24);
+  const ss = spreadsheet_();
+  let sh = ss.getSheetByName('Video_Data');
+  if (!sh) sh = siapkanSheet_(ss, 'Video_Data', ['ID','Urutan','Mime','Data'], [], [28,10,16,60]);
+  const ada = sh.getLastRow() > 1 &&
+    sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().some(function (r) { return String(r[0]) === id; });
+  if (!ada) {
+    const baris = [], ukuran = 40000;
+    for (let i = 0, n = 0; i < b64.length; i += ukuran, n++)
+      baris.push([id, n, 'video/mp4', b64.slice(i, i + ukuran)]);
+    sh.getRange(sh.getLastRow() + 1, 1, baris.length, 4).setValues(baris);
+  }
+  _gambarMemo['video:' + id] = 'data:video/mp4;base64,' + b64;
+  return 'sheetvideo:' + id;
+}
+function bacaVideoSheet_(id) {
+  if (_gambarMemo['video:' + id]) return _gambarMemo['video:' + id];
+  try {
+    const sh = spreadsheet_().getSheetByName('Video_Data');
+    if (!sh || sh.getLastRow() < 2) return '';
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
+      .filter(function (r) { return String(r[0]) === id; })
+      .sort(function (a, b) { return Number(a[1]) - Number(b[1]); });
+    if (!rows.length) return '';
+    const hasil = 'data:video/mp4;base64,' + rows.map(function (r) { return String(r[3] || ''); }).join('');
+    _gambarMemo['video:' + id] = hasil;
+    return hasil;
+  } catch (e) { return ''; }
+}
 function simpanGambarDrive_(blob) {
   // DriveApp bawaan (bukan advanced Drive service). Bila project GCP
   // menolak mengaktifkan API drive, simpan gambar terpotong di sheet
   // Gambar_Data agar simpan flyer tidak gagal total dengan alert izin.
   try {
-    const f = DriveApp.getFolderById(FOLDER_ID).createFile(blob);
-    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const f = buatFileDrive_(blob);
     return 'https://lh3.googleusercontent.com/d/' + f.getId() + '=w1920';
   } catch (e) {
     return simpanGambarSheet_(blob);
