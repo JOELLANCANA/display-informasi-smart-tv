@@ -712,6 +712,14 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <div class="panel"><h2>Flyer unit ini</h2><div id="a-flyer"></div></div>
   <div class="panel"><h2>Informasi &amp; running text</h2><div id="a-info"></div></div>
 
+  <div class="panel" id="panel-header-unit"><h2>Teks Header Display Unit Ini</h2>
+   <p class="editor-sub">Judul dan subjudul header display TV unit Anda. Masing-masing admin unit bisa menggantinya; tampil di display unit ini dan terlihat oleh Super Admin.</p>
+   <label>Judul header</label><input id="h-judul" maxlength="120" placeholder="mis. UIN Ar-Raniry Banda Aceh" oninput="pratinjauHeaderUnit()">
+   <label>Subjudul header</label><input id="h-sub" maxlength="160" placeholder="mis. Display Informasi Fakultas ..." oninput="pratinjauHeaderUnit()">
+   <div class="lock" style="text-align:center"><b id="h-pratinjau-judul" style="font-size:1.25rem">Judul header</b><br><small id="h-pratinjau-sub">Subjudul header</small></div>
+   <button class="btn" onclick="simpanHeaderUnit()">Simpan Teks Header</button>
+   <p class="hint" id="h-status"></p>
+  </div>
   <div class="panel"><h2>Running Text Unit Ini</h2>
    <p class="editor-sub">Buat/edit running text unit Anda sendiri. Tampil di bagian bawah display TV unit ini, digabung dengan running text broadcast Super Admin bila ada.</p>
    <label>Running text</label><textarea id="r-teks" rows="3" maxlength="1000" placeholder="mis. Selamat datang di unit kami..."></textarea>
@@ -759,7 +767,7 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
    <button class="btn hidden" id="btn-update-admin" onclick="unduhUpdate()">Unduh &amp; Install</button></div>
   </div>
   <div class="panel"><h2>Database terpisah</h2><div class="lock" id="a-db"></div></div>
-  <div class="panel"><h2>Hak akses</h2><div class="lock">Akun ini sudah disetujui Super Admin. Admin unit hanya bisa mengubah flyer, informasi, dan running text unitnya sendiri.</div></div>
+  <div class="panel"><h2>Hak akses</h2><div class="lock">Akun ini sudah disetujui Super Admin. Admin unit hanya bisa mengubah teks header, flyer, informasi, dan running text unitnya sendiri.</div></div>
  </div>
  <div class="status-simpan" id="status-simpan"></div><div class="admin-actions"><button class="btn" onclick="tampilDisplay()">Kembali ke Display</button><button class="btn abu" onclick="keluar()">Keluar / Ganti Akun</button></div>
 </div></section>
@@ -780,7 +788,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=14; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=15; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'',url:''};
@@ -1260,6 +1268,22 @@ function simpanRunningUnit(){
  segarkanAdmin();jadwalSimpan();
  const st=$('r-status');if(st)st.textContent='Tersimpan. Running text tampil di display TV unit ini (update otomatis).';
  toast('Running text unit tersimpan');
+}
+function pratinjauHeaderUnit(){
+ const j=$('h-judul')?$('h-judul').value.trim():'',sub=$('h-sub')?$('h-sub').value.trim():'';
+ if($('h-pratinjau-judul'))$('h-pratinjau-judul').textContent=j||'Judul header';
+ if($('h-pratinjau-sub'))$('h-pratinjau-sub').textContent=(sub||'Subjudul header').toUpperCase();
+}
+function simpanHeaderUnit(){
+ if(!data)return;
+ const judul=$('h-judul').value.trim(),sub=$('h-sub').value.trim();
+ if(!judul){alert('Judul header wajib diisi.');$('h-judul').focus();return;}
+ data.setting.nama=judul;data.setting.sub=sub||'Display Informasi';
+ if($('s-nama'))$('s-nama').value=judul;if($('s-sub'))$('s-sub').value=data.setting.sub;
+ if(akunAktif)akunAktif.header=judul;
+ segarkanAdmin();jadwalSimpan();
+ const st=$('h-status');if(st)st.textContent='Tersimpan. Teks header tampil di display TV unit ini (update otomatis) dan terlihat oleh Super Admin.';
+ toast('Teks header unit tersimpan');
 }
 function sesuaikanFormBroadcast(){
  const info=$('bc-jenis').value==='info';
@@ -1836,6 +1860,9 @@ function segarkanAdmin(){
   +`<div class="row"><span><b>Running text unit</b> ${data.setting.runningAktif===false?'<span class="tag mati">OFF</span>':'<span class="tag">ON</span>'}<br><small>${esc(data.setting.running)}</small></span></div>`;
  const s=data.setting;
  $('s-nama').value=s.nama||'';$('s-sub').value=s.sub||'';$('s-running').value=s.running||'';
+ if($('h-judul')&&document.activeElement!==$('h-judul'))$('h-judul').value=s.nama||'';
+ if($('h-sub')&&document.activeElement!==$('h-sub'))$('h-sub').value=s.sub||'';
+ pratinjauHeaderUnit();
  if($('r-teks')&&document.activeElement!==$('r-teks'))$('r-teks').value=s.running||'';
  if($('r-aktif'))$('r-aktif').checked=s.runningAktif!==false;
  $('s-durasi').value=s.durasi||8;$('s-panel').checked=s.panel!==false;

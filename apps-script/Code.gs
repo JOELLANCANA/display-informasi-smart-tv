@@ -1,5 +1,5 @@
 // Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 13 (Super Admin reset konten semua unit+broadcast atau unit tertentu dengan backup; target display v12, cadangan gambar v11 tetap).
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 14 (teks header judul/subjudul per admin unit tersinkron ke akun/Super Admin; Super Admin reset konten semua unit+broadcast atau unit tertentu dengan backup; target display v12, cadangan gambar v11 tetap).
 // Satu spreadsheet induk, data tiap unit terpisah:
 //   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
 // Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
@@ -60,7 +60,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:13, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
+      ok:true, app:'display-informasi-smart-tv', versi:14, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -407,7 +407,10 @@ function editAkun_(b) {
     a.disetujuiOleh = 'Super Admin'; a.tanggalDisetujui = tanggalHariIni_();
   }
   simpanAkun_(a);
-  if (a.status === 'Disetujui') { pastikanSheetUnit_(spreadsheet_(), a, true); pastikanToken_(a); }
+  if (a.status === 'Disetujui') { pastikanSheetUnit_(spreadsheet_(), a, true); pastikanToken_(a);
+    const shSet = sheet_(spreadsheet_(), namaSheetUnit_('Pengaturan', a.username));
+    const setLama = bacaSettingSheet_(shSet, a); setLama.nama = a.header;
+    tulisSetting_(shSet, setLama, a, false); }
   return daftarAkunSuper_();
 }
 function hapusAkun_(b) {
@@ -989,6 +992,11 @@ function pisahItems_(items) {
   });
   return { flyer:flyer, info:info };
 }
+function sinkronHeaderAkun_(akun, setting) {
+  if (!akun || !setting) return;
+  const judul = teksBersih_(setting.nama, 120);
+  if (judul && judul !== akun.header) { akun.header = judul; simpanAkun_(akun); }
+}
 function tulisUnit_(username, data, migrasi) {
   const akun = akunWajibAktif_(username);
   const ss = spreadsheet_();
@@ -1001,6 +1009,7 @@ function tulisUnit_(username, data, migrasi) {
     pisah.info.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK',
       it.tema, it.judul, it.isi, i + 1, it.tanggal]; }));
   tulisSetting_(sheet_(ss, namaSheetUnit_('Pengaturan', username)), data.setting, akun, false);
+  sinkronHeaderAkun_(akun, data.setting);
   if (username === 'fisip' && !migrasi) cerminLegacy_(data, pisah);
 }
 function tulisLegacy_(data) {
@@ -1017,6 +1026,7 @@ function tulisLegacy_(data) {
     pisah.info.map(function (it, i) { return [it.id, it.aktif ? 'YA' : 'TIDAK',
       it.tema, it.judul, it.isi, i + 1, it.tanggal]; }));
   tulisSetting_(sheet_(ss, 'Pengaturan_FISIP'), data.setting, akun, false);
+  sinkronHeaderAkun_(akun, data.setting);
 }
 function cerminLegacy_(data, pisah) {
   const ss = spreadsheet_();
