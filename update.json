@@ -1,8 +1,8 @@
 {
-  "catatan": "Web v26: upload video MP4 maks 2 menit/20MB (admin unit+broadcast), autoplay dengan suara di display bergantian flyer, fallback mute+tombol Aktifkan Suara; tema+transisi semua menu admin; APK dari GitHub.",
+  "catatan": "Web v27: perbaikan autoplay video display (muted dulu lalu unmute, preload/playsinline, retry+ganti sumber Drive cadangan, refresh tidak membuat ulang video, tanpa ikon play raksasa).",
   "url_apk": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk",
   "versi": "2.5",
-  "web_versi": 26,
+  "web_versi": 27,
   "url_apk_sumber": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "url_apk_github_b64": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64"
 }
