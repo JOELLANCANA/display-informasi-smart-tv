@@ -1,5 +1,5 @@
 // Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 18 (efek transisi flyer slide/zoom/fade/merge/flip/ken burns per admin unit + transisi broadcast Super Admin; kunci cepat: gambar diproses sebelum kunci, antre ramah; teks header judul/subjudul per admin unit tersinkron ke akun/Super Admin; Super Admin reset konten semua unit+broadcast atau unit tertentu dengan backup; target display v12, cadangan gambar v11 tetap).
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 19 (upload video MP4 maks 2 menit/20MB ke Drive, putar bergantian flyer; efek transisi flyer slide/zoom/fade/merge/flip/ken burns per admin unit + transisi broadcast Super Admin; kunci cepat: gambar diproses sebelum kunci, antre ramah; teks header judul/subjudul per admin unit tersinkron ke akun/Super Admin; Super Admin reset konten semua unit+broadcast atau unit tertentu dengan backup; target display v12, cadangan gambar v11 tetap).
 // Satu spreadsheet induk, data tiap unit terpisah:
 //   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
 // Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
@@ -60,7 +60,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:18, transisiFlyer:true, temaBroadcast:true, kunciCepat:true, antreOtomatis:true, simpanCepat:true, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
+      ok:true, app:'display-informasi-smart-tv', versi:19, videoMp4:true, transisiFlyer:true, temaBroadcast:true, kunciCepat:true, antreOtomatis:true, simpanCepat:true, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -873,7 +873,8 @@ function tulisBroadcast_(items) {
   // Kembalikan dari data tertulis, bukan baca ulang sheet (sheetimg menjadi
   // data URL raksasa dan membuat respons simpan lambat/timeout).
   return pisah.flyer.map(function (it) { return { id:it.id, aktif:it.aktif, jenis:it.jenis,
-      tema:it.tema, judul:it.judul, isi:it.isi, gambar:urlGambarLangsung_(it.gambar),
+      tema:it.tema, judul:it.judul, isi:it.isi, gambar:it.jenis === 'video' ? urlVideoLangsung_(it.gambar) : urlGambarLangsung_(it.gambar),
+      durasiVideo:it.durasiVideo || durasiVideoDariLabel_(it.label),
       tanggal:it.tanggal, label:it.label || 'Pengumuman Super Admin', tujuan:tujuanNormal_(it.tujuan),
       broadcast:true }; })
     .concat(pisah.info.map(function (it) { return { id:it.id, aktif:it.aktif, jenis:'info',
@@ -1054,10 +1055,14 @@ function bacaBarisFlyer_(sh, hanyaAktif, kolom) {
       (String(r[4] || '').trim() || String(r[5] || '').trim() || String(r[6] || '').trim()); })
     .map(function (r, i) {
       return { id:String(r[0] || ('f' + (i + 1))), aktif:aktif_(r[1]),
-        jenis:String(r[2] || 'flyer').trim().toLowerCase() === 'gambar' ? 'gambar' : 'flyer',
+        jenis:['gambar','video'].indexOf(String(r[2] || 'flyer').trim().toLowerCase()) >= 0
+          ? String(r[2]).trim().toLowerCase() : 'flyer',
         tema:String(r[3] || 'emerald').trim() || 'emerald',
         judul:String(r[4] || ''), isi:String(r[5] || ''),
-        gambar:urlGambarLangsung_(String(r[6] || '').trim()),
+        gambar:String(r[2] || '').trim().toLowerCase() === 'video'
+          ? urlVideoLangsung_(String(r[6] || '').trim())
+          : urlGambarLangsung_(String(r[6] || '').trim()),
+        durasiVideo:durasiVideoDariLabel_(r[9]),
         urutan:Number(r[7]) || (i + 1), tanggal:tanggalTeks_(r[8]) || tanggalHariIni_(),
         label:String(r[9] || ''), tujuan:tujuanNormal_(r[10]) };
     }).sort(function (a, b) { return a.urutan - b.urutan; });
@@ -1111,7 +1116,13 @@ function pisahItems_(items) {
         throw new Error('Informasi/pengumuman panel wajib ada judul dan deskripsi.');
       info.push(dasar);
     }
-    else { dasar.jenis = it.jenis === 'gambar' ? 'gambar' : 'flyer';
+    else { dasar.jenis = it.jenis === 'gambar' ? 'gambar' : it.jenis === 'video' ? 'video' : 'flyer';
+      if (dasar.jenis === 'video') {
+        const d = Math.round(Number(it.durasiVideo) || 0);
+        if (d > 120) throw new Error('Video melebihi durasi maksimal 2 menit.');
+        dasar.label = 'Video MP4' + (d > 0 ? ' \u2022 ' + d + ' dtk' : '');
+        dasar.durasiVideo = d;
+      }
       dasar.gambar = gambarUntukSheet_(it); flyer.push(dasar); }
   });
   return { flyer:flyer, info:info };
@@ -1195,6 +1206,18 @@ function urlGambarLangsung_(url) {
           u.match(/googleusercontent\.com\/d\/([\w-]+)/);
   return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w1920' : u;
 }
+function durasiVideoDariLabel_(label) {
+  const m = String(label || '').match(/(\d+)\s*dtk/);
+  return m ? Math.min(120, Number(m[1]) || 0) : 0;
+}
+function urlVideoLangsung_(url) {
+  var u = String(url || '').trim();
+  if (!u || u.indexOf('data:') === 0) return u;
+  if (u.indexOf('drivevideo:') === 0)
+    return 'https://drive.usercontent.google.com/download?id=' + u.slice(11) + '&export=download';
+  var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/);
+  return m ? 'https://drive.usercontent.google.com/download?id=' + m[1] + '&export=download' : u;
+}
 function siapkanGambarItems_(items) {
   // Jalankan di luar kunci: ubah gambar data:/AI menjadi URL Drive/sheetimg
   // lebih dulu, sehingga penulisan sheet di dalam kunci tinggal cepat.
@@ -1208,6 +1231,27 @@ function siapkanGambarItems_(items) {
 }
 function gambarUntukSheet_(it) {
   const g = String(it.gambar || '').trim();
+  if (it.jenis === 'video') {
+    if (!g) throw new Error('Video MP4 belum dipilih.');
+    if (g.indexOf('drivevideo:') === 0) return g;
+    if (g.indexOf('data:') === 0) {
+      const mv = g.match(/^data:([^;]+);base64,(.*)$/);
+      if (!mv || !/video\/mp4/i.test(mv[1]))
+        throw new Error('Hanya video MP4 yang diterima.');
+      if (mv[2].length > 28000000)
+        throw new Error('Video melebihi ukuran maksimal 20 MB. Kompres video dulu.');
+      const blobVideo = Utilities.newBlob(Utilities.base64Decode(mv[2]), 'video/mp4',
+        'video-' + String(it.id || Date.now()) + '.mp4');
+      try {
+        const fv = DriveApp.getFolderById(FOLDER_ID).createFile(blobVideo);
+        fv.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        return 'drivevideo:' + fv.getId();
+      } catch (e) {
+        throw new Error('Video gagal disimpan ke Drive: ' + String(e.message || e));
+      }
+    }
+    return g;
+  }
   if (!g || g.indexOf('sheetimg:') === 0) return g;
   if (g.indexOf('data:') === 0) {
     const m = g.match(/^data:([^;]+);base64,(.*)$/);

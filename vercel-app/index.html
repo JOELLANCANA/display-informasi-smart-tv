@@ -291,7 +291,7 @@ html,body{height:100%}#display{height:100vh;height:100dvh}
 .update-banner b{font-family:Georgia,serif;color:var(--emerald);font-size:20px}.update-banner p{color:#5d6f65;margin-top:4px;line-height:1.5}
 .update-banner .btn{width:auto;white-space:nowrap}.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,80px);z-index:60;background:#052e21;color:#f7e7bb;border:1px solid var(--emas);padding:13px 22px;border-radius:999px;font-weight:700;transition:.25s;box-shadow:0 16px 40px #0008}
 .toast.show{transform:translate(-50%,0)}
-.flyer img.full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.flyer img.full,.flyer video.full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 .flyer .overlay{position:absolute;inset:auto 0 0 0;padding:90px 68px 54px;background:linear-gradient(transparent,rgba(3,25,17,.9))}
 .flyer .overlay h2{margin:16px 0 10px}.flyer .overlay p{white-space:pre-line}
 .flyer p{white-space:pre-line}.info p{white-space:pre-line}
@@ -684,13 +684,13 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <h2 class="judul">Pengumuman &amp; Bahan Broadcast Super Admin</h2>
   <p>Bahan dari Super Admin bisa dikirim ke <b>semua display</b> atau hanya <b>display/unit tertentu</b>, di samping bahan unit masing-masing.</p>
   <div style="text-align:left">
-   <label>Jenis bahan</label><select id="bc-jenis" onchange="sesuaikanFormBroadcast()"><option value="flyer">Flyer</option><option value="info">Informasi / Pengumuman panel</option></select>
+   <label>Jenis bahan</label><select id="bc-jenis" onchange="sesuaikanFormBroadcast()"><option value="flyer">Flyer</option><option value="video">🎥 Video MP4 (maks 2 menit)</option><option value="info">Informasi / Pengumuman panel</option></select>
    <div id="bc-judul-isi" class="hidden">
    <label>Judul informasi/pengumuman *</label><input id="bc-judul" placeholder="Judul wajib untuk informasi/pengumuman panel">
    <label>Deskripsi / isi informasi *</label><textarea id="bc-isi" rows="3" placeholder="Deskripsi wajib untuk informasi/pengumuman panel"></textarea>
    </div>
    <p class="hint" id="bc-jenis-hint">Jenis Flyer: tidak perlu judul dan deskripsi, cukup gambar flyer.</p>
-   <label>Gambar bahan (upload sendiri, bisa banyak sekaligus)</label><input type="file" id="bc-file" accept="image/*" multiple onchange="pilihFileBroadcast(event)"><p class="hint">Pilih banyak gambar sekaligus: tiap gambar menjadi bahan broadcast terpisah.</p>
+   <label>Gambar / video bahan (upload sendiri, bisa banyak sekaligus)</label><input type="file" id="bc-file" accept="image/*,video/mp4,.mp4" multiple onchange="pilihFileBroadcast(event)"><p class="hint">Pilih banyak gambar/video sekaligus: tiap file menjadi bahan broadcast terpisah. Video MP4 maks <b>2 menit</b> dan <b>20 MB</b>.</p>
    <div class="progres hidden" id="bc-progres" role="status" aria-live="polite"><div class="progres-teks"><span class="spin" id="bc-progres-spin"></span><span id="bc-progres-teks">Menyiapkan…</span></div><div class="progres-bar"><div class="progres-isi" id="bc-progres-isi"></div></div></div>
    <label>atau URL gambar</label><input id="bc-gambar" placeholder="https://...">
    <label>Tujuan display</label>
@@ -795,6 +795,7 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <button onclick="document.getElementById('panel-tema-gerak').scrollIntoView({behavior:'smooth'})">🎨 Tema Latar Display</button>
   <button onclick="document.getElementById('panel-transisi-flyer').scrollIntoView({behavior:'smooth'})">🔀 Model Transisi Flyer</button>
   <button onclick="document.getElementById('panel-header-unit').scrollIntoView({behavior:'smooth'})">🏷️ Teks Header</button>
+  <button onclick="document.getElementById('panel-video-unit').scrollIntoView({behavior:'smooth'})">🎥 Upload Video MP4</button>
   <button onclick="document.getElementById('arsip-saya').scrollIntoView({behavior:'smooth'})">🗂️ Arsip Saya</button>
  </div>
  <div class="grid">
@@ -847,6 +848,14 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
     <button class="btn" onclick="pakaiGambar()">Pakai Gambar Ini di Flyer</button>
     <button class="btn abu" onclick="tampilDisplay()">Lihat di Display</button>
    </div>
+  </div>
+  <div class="panel" id="panel-video-unit"><h2>🎥 Upload Video MP4</h2>
+   <p class="editor-sub">Video tampil di display bergantian dengan flyer, <b>autoplay dengan suara + loop</b> selama durasinya. Maksimal <b>2 menit</b> dan <b>20 MB</b> per video; bisa pilih banyak sekaligus.</p>
+   <label>Judul video (opsional)</label><input id="v-judul" placeholder="mis. Profil Fakultas">
+   <label>File video MP4</label><input type="file" id="v-file" accept="video/mp4,.mp4" multiple>
+   <div class="progres hidden" id="video-progres" role="status" aria-live="polite"><div class="progres-teks"><span class="spin" id="video-progres-spin"></span><span id="video-progres-teks">Menyiapkan video…</span></div><div class="progres-bar"><div class="progres-isi" id="video-progres-isi"></div></div></div>
+   <button class="btn" onclick="uploadVideoUnit()">Upload Video ke Display</button>
+   <p class="hint" id="v-status"></p>
   </div>
   <div class="panel arsip" id="arsip-saya">
    <h2>Arsip Saya</h2>
@@ -963,7 +972,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=25; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=26; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'2.5',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk',b64:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
@@ -1524,6 +1533,56 @@ function bacaFileGambar(file,onPersen){
   fr.readAsDataURL(file);
  });
 }
+const VIDEO_MAKS_DURASI=120,VIDEO_MAKS_BYTE=20*1024*1024;
+function fileVideoMp4(file){return !!file&&(/video\/mp4/i.test(file.type||'')||/\.mp4$/i.test(file.name||''));}
+function formatDurasiVideo(d){d=Math.max(0,Math.round(Number(d)||0));return Math.floor(d/60)+':'+String(d%60).padStart(2,'0');}
+function validasiVideoMp4(file){
+ return new Promise((resolve,reject)=>{
+  if(!fileVideoMp4(file)){reject(new Error(file.name+': hanya video MP4 yang diterima.'));return;}
+  if(file.size>VIDEO_MAKS_BYTE){reject(new Error(file.name+': ukuran '+(file.size/1048576).toFixed(1)+' MB melebihi maksimal 20 MB. Kompres video dulu.'));return;}
+  const url=URL.createObjectURL(file),v=document.createElement('video');
+  v.preload='metadata';v.muted=true;
+  v.onloadedmetadata=()=>{const d=v.duration;URL.revokeObjectURL(url);
+   if(!isFinite(d)||d<=0){reject(new Error(file.name+': durasi video tidak terbaca.'));return;}
+   if(d>VIDEO_MAKS_DURASI+0.5){reject(new Error(file.name+': durasi '+formatDurasiVideo(d)+' melebihi maksimal 2 menit (2:00). Potong video dulu.'));return;}
+   resolve(Math.round(d));};
+  v.onerror=()=>{URL.revokeObjectURL(url);reject(new Error(file.name+': file MP4 tidak bisa dibaca browser.'));};
+  v.src=url;
+ });
+}
+function bacaFileVideo(file,onP){
+ return validasiVideoMp4(file).then(durasi=>new Promise((resolve,reject)=>{
+  const fr=new FileReader();
+  fr.onprogress=e=>{if(e.lengthComputable&&onP)onP(Math.round(e.loaded/e.total*100));};
+  fr.onload=()=>resolve({dataUrl:fr.result,durasi});
+  fr.onerror=()=>reject(new Error('Gagal membaca video '+file.name));
+  fr.readAsDataURL(file);
+ }));
+}
+async function uploadVideoUnit(){
+ if(!data){alert('Login akun unit dulu.');return;}
+ const files=[...($('v-file').files||[])];
+ if(!files.length){alert('Pilih file video MP4 dulu (maks 2 menit, 20 MB).');return;}
+ const judul=$('v-judul').value.trim(),hariIni=new Date().toISOString().slice(0,10),itemBaru=[];
+ try{
+  for(let i=0;i<files.length;i++){
+   const dasar=i/files.length*70;
+   progresTampil('video-progres',5+dasar,'Memeriksa video '+(i+1)+'/'+files.length+': '+files[i].name+' (durasi & ukuran)…');
+   const hasil=await bacaFileVideo(files[i],p=>progresTampil('video-progres',5+dasar+p/100*(70/files.length),
+    'Membaca video '+(i+1)+'/'+files.length+': '+files[i].name+' ('+p+'%)'));
+   itemBaru.push({id:'video-'+Date.now()+'-'+i,jenis:'video',tema:'emerald',
+    judul:files.length>1?'':judul,isi:'',gambar:hasil.dataUrl,durasiVideo:hasil.durasi,
+    label:'Video MP4 • '+hasil.durasi+' dtk',aktif:true,tanggal:hariIni});
+  }
+  window._rollbackHapusArsip=JSON.parse(JSON.stringify(data.items));
+  data.items=itemBaru.concat(data.items);idx=0;segarkanAdmin();jadwalSimpan();
+  progresTampil('video-progres',90,'Mengunggah '+itemBaru.length+' video ke server… jangan tutup halaman ini');
+  $('v-status').textContent=itemBaru.length+' video masuk Arsip Saya dan tampil bergantian dengan flyer (autoplay dengan suara, loop). Status simpan di bawah panel.';
+  toast(itemBaru.length+' video MP4 tersimpan');
+  setTimeout(()=>{progresTampil('video-progres',100,'Selesai — '+itemBaru.length+' video masuk arsip unit','selesai');progresSembunyi('video-progres',6000);},1500);
+  $('v-file').value='';$('v-judul').value='';
+ }catch(e){progresTampil('video-progres',100,'Upload video belum selesai: '+e.message,'gagal');progresSembunyi('video-progres',9000);alert(e.message);}
+}
 function pilihFileBroadcast(event){
  const files=event.target.files;if(!files||!files.length)return;
  progresTampil('bc-progres',15,files.length>1
@@ -1541,7 +1600,7 @@ function gambarBroadcast(){
  el.innerHTML=Object.keys(grup).sort().reverse().map(k=>{
   const [th,bl]=k.split('-');
   return `<h4>${namaBulan[Number(bl)-1]||''} ${th} (${grup[k].length} bahan)</h4><table>`+
-   grup[k].map(it=>`<tr><td>${it.gambar?`<img src="${esc(it.gambar)}" style="width:90px;border-radius:8px">`:''}<b>${esc(it.judul||'Flyer (tanpa judul)')}</b><br><small>${esc(it.isi)} • ${esc(it.tanggal)} • ${it.jenis==='info'?'INFORMASI':'FLYER'} • Tujuan: ${esc(labelTujuan(it.tujuan))}</small></td>
+   grup[k].map(it=>`<tr><td>${it.jenis==='video'?`<video src="${esc(it.gambar)}" muted preload="metadata" style="width:90px;border-radius:8px;background:#000"></video>`:it.gambar?`<img src="${esc(it.gambar)}" style="width:90px;border-radius:8px">`:''}<b>${esc(it.judul||'Flyer (tanpa judul)')}</b><br><small>${esc(it.isi)} • ${esc(it.tanggal)} • ${it.jenis==='info'?'INFORMASI':it.jenis==='video'?'🎥 VIDEO MP4':'FLYER'} • Tujuan: ${esc(labelTujuan(it.tujuan))}</small></td>
     <td>${it.aktif!==false?'<span class="tag">ON</span>':'<span class="tag mati">OFF</span>'}</td>
     <td><div class="aksi">
      <button class="btn kecil abu" onclick="toggleBroadcast('${it.id}')">${it.aktif!==false?'Off':'On'}</button>
@@ -1613,8 +1672,10 @@ function simpanHeaderUnit(){
 function sesuaikanFormBroadcast(){
  const info=$('bc-jenis').value==='info';
  $('bc-judul-isi').classList.toggle('hidden',!info);
+ const video=$('bc-jenis').value==='video';
  $('bc-jenis-hint').textContent=info
   ?'Jenis Informasi/Pengumuman panel: judul dan deskripsi wajib diisi.'
+  :video?'Jenis Video MP4: upload video maks 2 menit dan 20 MB, tampil bergantian flyer (autoplay dengan suara, loop).'
   :'Jenis Flyer: tidak perlu judul dan deskripsi, cukup gambar flyer.';
 }
 async function tambahBroadcast(){
@@ -1634,15 +1695,25 @@ async function tambahBroadcast(){
    for(let i=0;i<files.length;i++){
     const dasar=i/files.length*45;
     progresTampil('bc-progres',5+dasar,'Membaca file '+(i+1)+'/'+files.length+': '+files[i].name+'…');
-    const gambar=await bacaFileGambar(files[i],p=>progresTampil('bc-progres',5+dasar+p/100*(45/files.length),
-     'Membaca file '+(i+1)+'/'+files.length+': '+files[i].name+' ('+p+'%)'));
-    itemBaru.push({id:'bc-'+Date.now()+'-'+i,aktif:true,
-     jenis:files.length>1?'flyer':jenis,tema:'emerald',
-     judul:files.length>1?'':judul,isi:files.length>1?'':isi,gambar,tanggal,
-     label:'Pengumuman Super Admin',tujuan});
+    if(fileVideoMp4(files[i])||jenis==='video'){
+     progresTampil('bc-progres',5+dasar,'Memeriksa video '+(i+1)+'/'+files.length+': '+files[i].name+' (durasi maks 2 menit, ukuran maks 20 MB)…');
+     const hasil=await bacaFileVideo(files[i],p=>progresTampil('bc-progres',5+dasar+p/100*(45/files.length),
+      'Membaca video '+(i+1)+'/'+files.length+': '+files[i].name+' ('+p+'%)'));
+     itemBaru.push({id:'bc-video-'+Date.now()+'-'+i,aktif:true,jenis:'video',tema:'emerald',
+      judul:'',isi:'',gambar:hasil.dataUrl,durasiVideo:hasil.durasi,tanggal,
+      label:'Video MP4 • '+hasil.durasi+' dtk',tujuan});
+    }else{
+     const gambar=await bacaFileGambar(files[i],p=>progresTampil('bc-progres',5+dasar+p/100*(45/files.length),
+      'Membaca file '+(i+1)+'/'+files.length+': '+files[i].name+' ('+p+'%)'));
+     itemBaru.push({id:'bc-'+Date.now()+'-'+i,aktif:true,
+      jenis:files.length>1?'flyer':jenis,tema:'emerald',
+      judul:files.length>1?'':judul,isi:files.length>1?'':isi,gambar,tanggal,
+      label:'Pengumuman Super Admin',tujuan});
+    }
    }
   }else{
    const gambar=bcGambarData||$('bc-gambar').value.trim();
+   if(jenis==='video'&&!files.length){progresTampil('bc-progres',0,'Jenis Video MP4: pilih file video MP4 dulu (maks 2 menit, 20 MB).','gagal');progresSembunyi('bc-progres');return;}
    if(jenis!=='info'&&!gambar){progresTampil('bc-progres',0,'Flyer cukup gambar: upload gambar, isi URL gambar, atau Generate Gambar AI dulu.','gagal');progresSembunyi('bc-progres');return;}
    itemBaru=[{id:'bc-'+Date.now(),aktif:true,jenis,tema:'emerald',judul,isi,gambar,tanggal,label:'Pengumuman Super Admin',tujuan}];
   }
@@ -1775,7 +1846,8 @@ function renderDisplay(){
 function putarFlyer(ulang){
  const list=flyerAktif(),s=data.setting||{},warna=s.warna||akunAktif.warna,gelap=s.gelap||warnaGelap(warna);
  const f=list.length?list[idx%list.length]:{judul:'Belum ada flyer aktif',isi:'Aktifkan flyer dari Arsip Saya di Panel Admin unit.',gambar:''};
- const kandidat=kandidatGambar(f.gambar);
+ const kandidat=f.jenis==='video'?[]:kandidatGambar(f.gambar);
+ const sumberVideo=f.jenis==='video'?String(f.gambar||''):'';
  const elFlyer=$('flyer');
  const modeTransisi=transisiValid(f.broadcast?(s.transisiBroadcast||s.transisi):s.transisi);
  const temaTampil=(f.broadcast&&temaGerakValid(s.temaBroadcast))?temaGerakValid(s.temaBroadcast):temaGerakValid(s.temaGerak);
@@ -1791,17 +1863,40 @@ function putarFlyer(ulang){
  elFlyer.classList.remove('transisi-slide','transisi-zoom','transisi-fade','transisi-merge','transisi-flip','transisi-kenburns');
  elFlyer.style.background=`linear-gradient(140deg,${warna},${gelap})`;
  elFlyer.innerHTML='<div class="progress" id="progress"></div><div class="dots" id="dots"></div>'+
-  (kandidat.length?`<img class="full" src="${esc(kandidat[0])}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:'')+
-  ((kandidat.length&&!(f.judul||'').trim()&&!(f.isi||'').trim())?'':`<div class="${kandidat.length?'overlay':''}"><span class="badge">${esc((f.label||s.badge||akunAktif.badge||'INFORMASI').toUpperCase().slice(0,42))}</span>${(f.judul||'').trim()?`<h2>${esc(f.judul)}</h2>`:''}${(f.isi||'').trim()?`<p>${esc(f.isi)}</p>`:''}</div>`);
+  (sumberVideo?`<video class="full" src="${esc(sumberVideo)}" autoplay loop playsinline preload="auto"></video>`
+   :kandidat.length?`<img class="full" src="${esc(kandidat[0])}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:'')+
+  (((kandidat.length||sumberVideo)&&!(f.judul||'').trim()&&!(f.isi||'').trim())?'':`<div class="${(kandidat.length||sumberVideo)?'overlay':''}"><span class="badge">${esc((f.label||s.badge||akunAktif.badge||'INFORMASI').toUpperCase().slice(0,42))}</span>${(f.judul||'').trim()?`<h2>${esc(f.judul)}</h2>`:''}${(f.isi||'').trim()?`<p>${esc(f.isi)}</p>`:''}</div>`);
  $('dots').innerHTML=list.map((_,i)=>`<span class="${i===(idx%Math.max(1,list.length))?'on':''}"></span>`).join('');
- const durasi=Math.max(3,Number(s.durasi)||8)*1000;
+ let durasi=f.jenis==='video'
+  ?Math.min(120,Math.max(3,Number(f.durasiVideo)||120))*1000
+  :Math.max(3,Number(s.durasi)||8)*1000;
  if(htmlLama){const lama=document.createElement('div');lama.className='transisi-lama';lama.style.background=bgLama;lama.innerHTML=htmlLama;elFlyer.appendChild(lama);setTimeout(()=>lama.remove(),1000);}
  if(berganti||modeTransisi==='kenburns'){void elFlyer.offsetWidth;elFlyer.classList.add('transisi-'+modeTransisi);
   if(modeTransisi==='kenburns'){const imgKb=elFlyer.querySelector('img.full');if(imgKb)imgKb.style.animationDuration=durasi+'ms';}}
- clearInterval(timer);
- const bar=$('progress');
- if(bar){bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition=`width ${durasi}ms linear`;bar.style.width='100%';});}
- if(list.length>1)timer=setInterval(()=>{idx=(idx+1)%list.length;putarFlyer();},durasi);
+ const jadwalBerikut=ms=>{
+  clearInterval(timer);
+  const bar=$('progress');
+  if(bar){bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition=`width ${ms}ms linear`;bar.style.width='100%';});}
+  if(list.length>1)timer=setInterval(()=>{idx=(idx+1)%list.length;putarFlyer();},ms);
+ };
+ jadwalBerikut(durasi);
+ const vid=elFlyer.querySelector('video.full');
+ if(vid){vid.muted=false;vid.volume=1;
+  const tombolSuara=document.createElement('button');
+  tombolSuara.textContent='🔊 Aktifkan Suara';
+  tombolSuara.style.cssText='position:absolute;right:18px;bottom:52px;z-index:5;border:0;border-radius:999px;padding:12px 20px;background:#f5c542;color:#063d27;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.35);display:none';
+  tombolSuara.onclick=()=>{vid.muted=false;vid.volume=1;const j=vid.play();if(j&&j.catch)j.catch(()=>{});tombolSuara.style.display='none';};
+  elFlyer.appendChild(tombolSuara);
+  const main=()=>{const janji=vid.play();
+   if(janji&&janji.catch)janji.catch(()=>{
+    // Browser/TV memblokir autoplay bersuara: putar mute dulu + tombol suara.
+    vid.muted=true;tombolSuara.style.display='block';
+    const j2=vid.play();if(j2&&j2.catch)j2.catch(()=>{});
+   });};main();
+  vid.addEventListener('loadedmetadata',()=>{
+   if(isFinite(vid.duration)&&vid.duration>0&&window.__flyerTerakhirId===idFlyer)
+    jadwalBerikut(Math.min(120,Math.max(3,vid.duration))*1000);
+  },{once:true});}
 }
 function geserFlyer(arah){const n=flyerAktif().length;if(!n)return;idx=((idx+arah)%n+n)%n;putarFlyer();}
 let sedangRefresh=false;

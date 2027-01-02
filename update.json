@@ -1,8 +1,8 @@
 {
-  "catatan": "Web v25: tema latar + transisi flyer tampil di menu Panel Admin Unit & Super Admin (menu cepat, ringkasan semua unit, tema/transisi broadcast); APK dari GitHub versi update.json; label Login Admin Unit.",
+  "catatan": "Web v26: upload video MP4 maks 2 menit/20MB (admin unit+broadcast), autoplay dengan suara di display bergantian flyer, fallback mute+tombol Aktifkan Suara; tema+transisi semua menu admin; APK dari GitHub.",
   "url_apk": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk",
   "versi": "2.5",
-  "web_versi": 25,
+  "web_versi": 26,
   "url_apk_sumber": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "url_apk_github_b64": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64"
 }
