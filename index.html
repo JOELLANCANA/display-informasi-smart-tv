@@ -292,7 +292,11 @@ html,body{height:100%}#display{height:100vh;height:100dvh}
 .update-banner .btn{width:auto;white-space:nowrap}.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,80px);z-index:60;background:#052e21;color:#f7e7bb;border:1px solid var(--emas);padding:13px 22px;border-radius:999px;font-weight:700;transition:.25s;box-shadow:0 16px 40px #0008}
 .toast.show{transform:translate(-50%,0)}
 .flyer img.full,.flyer video.full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
-.flyer video.full::-webkit-media-controls,.flyer video.full::-webkit-media-controls-enclosure,.flyer video.full::-webkit-media-controls-panel,.flyer video.full::-webkit-media-controls-play-button,.flyer video.full::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
+.flyer video.full{pointer-events:none}
+.flyer video.full::-webkit-media-controls,.flyer video.full::-webkit-media-controls-enclosure,.flyer video.full::-webkit-media-controls-panel,.flyer video.full::-webkit-media-controls-play-button,.flyer video.full::-webkit-media-controls-start-playback-button,.flyer video.full::-webkit-media-controls-timeline,.flyer video.full::-webkit-media-controls-current-time-display,.flyer video.full::-webkit-media-controls-time-remaining-display,.flyer video.full::-webkit-media-controls-mute-button,.flyer video.full::-webkit-media-controls-volume-slider,.flyer video.full::-webkit-media-controls-fullscreen-button,.flyer video.full::-webkit-media-controls-overflow-button,.flyer video.full::-webkit-media-controls-toggle-closed-captions-button,.flyer video.full::-webkit-media-controls-seek-back-button,.flyer video.full::-webkit-media-controls-seek-forward-button{display:none!important;-webkit-appearance:none;opacity:0!important;visibility:hidden!important}
+/* Video main = clear, hanya video: tanpa ikon kontrol, titik, bar, badge */
+.flyer.video-main .dots,.flyer.video-main .progress,.flyer.video-main .overlay,.flyer.video-main .video-muat{display:none!important}
+.flyer iframe{pointer-events:none!important}
 .video-muat{position:absolute;left:18px;bottom:52px;z-index:5;background:rgba(3,25,17,.82);color:#f7e7bb;border:1px solid #f5c542;border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px}
 .flyer .overlay{position:absolute;inset:auto 0 0 0;padding:90px 68px 54px;background:linear-gradient(transparent,rgba(3,25,17,.9))}
 .flyer .overlay h2{margin:16px 0 10px}.flyer .overlay p{white-space:pre-line}
@@ -974,7 +978,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=30; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=31; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'2.6',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk',b64:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
@@ -1056,7 +1060,8 @@ async function api(body,onTahap){
   const batas=kendali?setTimeout(()=>kendali.abort(),batasMs):null;
   try{
    const r=await fetch(ENDPOINT_BAWAAN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:kendali?kendali.signal:undefined});
-   const j=await r.json();
+   const teks=await r.text();let j=null;try{j=JSON.parse(teks);}catch(eParse){}
+   if(!j)throw new Error('network: respons server tidak valid (HTTP '+r.status+')');
    if(!j.ok){
     const sibuk=!!j.sibuk||/penguncian|lock/i.test(String(j.error||''));
     if(sibuk&&coba<maksCoba-1){
@@ -1108,8 +1113,13 @@ function simpanSesi(){
  // Centang 'Simpan token': sesi+token di localStorage (persisten, TV mati-hidup tetap ada,
  // display otomatis terbuka). Tanpa centang: sessionStorage saja, hilang saat aplikasi ditutup.
  if(sesi){
+  // Gambar/video data-URL raksasa tidak ikut disimpan: localStorage penuh
+  // membuat sesi+token gagal tersimpan diam-diam (TV minta token lagi).
+  let dataSimpan=data;
+  try{if(data&&Array.isArray(data.items))dataSimpan={setting:data.setting,items:data.items.map(it=>
+   (it&&typeof it.gambar==='string'&&it.gambar.length>30000)?Object.assign({},it,{gambar:''}):it)};}catch(e){}
   const isi=JSON.stringify({username:sesi.username,token:sesi.token||'',legacy:!!sesi.legacy,
-   kodeDisplay:sesi.kodeDisplay||'',simpanToken:sesi.simpanToken!==false,akun:akunAktif,data:data});
+   kodeDisplay:sesi.kodeDisplay||'',simpanToken:sesi.simpanToken!==false,akun:akunAktif,data:dataSimpan});
   try{
    if(sesi.simpanToken===false){sessionStorage.setItem(KUNCI_SESI_SEMENTARA,isi);localStorage.removeItem(KUNCI_SESI);}
    else{localStorage.setItem(KUNCI_SESI,isi);sessionStorage.removeItem(KUNCI_SESI_SEMENTARA);}
@@ -1917,13 +1927,27 @@ function unduhVideoCache(url){
 let preloadVideoJalan=false;
 async function preloadSemuaVideo(){
  if(preloadVideoJalan||!data)return;preloadVideoJalan=true;
- try{for(const it of flyerAktif()){if(it.jenis==='video'&&it.gambar)await unduhVideoCache(it.gambar);}}
- finally{preloadVideoJalan=false;}
+ try{
+  const daftar=flyerAktif().filter(it=>it.jenis==='video'&&it.gambar);
+  // Buang blob video yang sudah tidak aktif agar memori TV tidak bocor.
+  const kunciAktif=new Set(daftar.map(it=>kandidatVideo(it.gambar)[0]));
+  for(const [kunci,janji] of [...cacheVideo]){
+   if(!kunciAktif.has(kunci)){cacheVideo.delete(kunci);
+    janji.then(u=>{if(u&&u.indexOf('blob:')===0)URL.revokeObjectURL(u);}).catch(()=>{});}}
+  let i=0;const pekerja=async()=>{while(i<daftar.length){const it=daftar[i++];await unduhVideoCache(it.gambar);}};
+  await Promise.all([pekerja(),pekerja()]);
+ }finally{preloadVideoJalan=false;}
 }
 function gambarGagal(img){
  const sisa=(img.dataset.cadangan||'').split('|').filter(Boolean);
  if(sisa.length){img.dataset.cadangan=sisa.slice(1).join('|');img.src=sisa[0];return;}
  img.style.display='none';
+ // Layar tidak boleh kosong: tampilkan slide teks cadangan.
+ const flyer=$('flyer');
+ if(flyer&&!flyer.querySelector('.overlay')&&!flyer.querySelector('.flyer-cadangan')){
+  const d=document.createElement('div');d.className='overlay flyer-cadangan';
+  d.innerHTML='<span class="badge">INFORMASI</span><h2>Flyer belum bisa dimuat</h2><p>Periksa koneksi internet TV. Konten berikutnya tampil otomatis.</p>';
+  flyer.appendChild(d);}
 }
 function flyerAktif(){return (data?data.items:[]).filter(i=>i.jenis!=='info'&&i.aktif!==false);}
 function tampilDisplay(){
@@ -1944,10 +1968,24 @@ function renderDisplay(){
  document.querySelector('#display main').style.gridTemplateColumns=s.panel===false?'1fr':'';
  $('d-info').innerHTML=infos.length?infos.map(i=>`<div class="info"><b>${esc(i.judul)}</b><p>${esc(i.isi)}</p></div>`).join('')
   :'<div class="info"><b>Informasi</b><p>Belum ada informasi aktif.</p></div>';
+ gulirInfoOtomatis();
  const run=$('d-running'),teks=[(s.runningBroadcast||'').trim(),s.runningAktif===false?'':(s.running||'').trim()].filter(Boolean).join('   \u2022   ');
  run.textContent=teks?teks+'   •   '+teks:'';
  run.style.setProperty('--durasi-ticker',Math.max(14,teks.length/4.2)+'s');
  putarFlyer(true);preloadSemuaVideo();
+}
+let timerGulirInfo=null;
+function gulirInfoOtomatis(){
+ clearInterval(timerGulirInfo);
+ const aside=document.querySelector('#display aside');if(!aside)return;
+ let arah=1;
+ timerGulirInfo=setInterval(()=>{
+  if($('display').classList.contains('hidden'))return;
+  const maks=aside.scrollHeight-aside.clientHeight;
+  if(maks<=8){aside.scrollTop=0;return;}
+  aside.scrollTop+=arah*1.2;
+  if(aside.scrollTop>=maks-2)arah=-1;else if(aside.scrollTop<=2)arah=1;
+ },60);
 }
 function putarFlyer(ulang){
  const list=flyerAktif(),s=data.setting||{},warna=s.warna||akunAktif.warna,gelap=s.gelap||warnaGelap(warna);
@@ -1965,6 +2003,11 @@ function putarFlyer(ulang){
  if(ulang&&window.__tandaFlyer===tandaFlyer&&elFlyer.querySelector('video.full,img.full')){
   const d=$('dots');if(d)d.innerHTML=list.map((_,i)=>`<span class="${i===(idx%Math.max(1,list.length))?'on':''}"></span>`).join('');
   if(window.__pastikanVideoMain)window.__pastikanVideoMain();
+  // Flyer baru masuk saat flyer ini tampil (dulu cuma 1, tanpa timer):
+  // mulai rotasi agar display tidak macet di satu flyer selamanya.
+  if(list.length>1&&!timer&&f.jenis!=='video'){
+   const ms=Math.max(3,Number(s.durasi)||8)*1000;
+   timer=setInterval(()=>{idx=(idx+1)%flyerAktif().length;putarFlyer();},ms);}
   return;
  }
  window.__tandaFlyer=tandaFlyer;
@@ -1972,11 +2015,11 @@ function putarFlyer(ulang){
  const htmlLama=(berganti&&modeTransisi==='merge')?elFlyer.innerHTML:'';
  const bgLama=elFlyer.style.background;
  window.__flyerTerakhirId=idFlyer;
- elFlyer.dataset.transisi=modeTransisi;
+ elFlyer.dataset.transisi=modeTransisi;elFlyer.classList.remove('video-main');
  elFlyer.classList.remove('transisi-slide','transisi-zoom','transisi-fade','transisi-merge','transisi-flip','transisi-kenburns');
  elFlyer.style.background=`linear-gradient(140deg,${warna},${gelap})`;
  elFlyer.innerHTML='<div class="progress" id="progress"></div><div class="dots" id="dots"></div>'+
-  (sumberVideo?`<video class="full" src="${esc(kandidatVideo(sumberVideo)[0]||sumberVideo)}" ${MODE_APK?'':'muted'} autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture ${posterVideo(sumberVideo)?`poster="${esc(posterVideo(sumberVideo))}"`:''}></video><div class="video-muat" id="video-muat">🎥 Memuat video…</div>`
+  (sumberVideo?`<video class="full" src="${esc(kandidatVideo(sumberVideo)[0]||sumberVideo)}" ${MODE_APK?'':'muted'} autoplay loop playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback noplaybackrate" tabindex="-1" ${posterVideo(sumberVideo)?`poster="${esc(posterVideo(sumberVideo))}"`:''}></video><div class="video-muat" id="video-muat">🎥 Memuat video…</div>`
    :kandidat.length?`<img class="full" src="${esc(kandidat[0])}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:'')+
   (((kandidat.length||sumberVideo)&&!(f.judul||'').trim()&&!(f.isi||'').trim())?'':`<div class="${(kandidat.length||sumberVideo)?'overlay':''}"><span class="badge">${esc((f.label||s.badge||akunAktif.badge||'INFORMASI').toUpperCase().slice(0,42))}</span>${(f.judul||'').trim()?`<h2>${esc(f.judul)}</h2>`:''}${(f.isi||'').trim()?`<p>${esc(f.isi)}</p>`:''}</div>`);
  $('dots').innerHTML=list.map((_,i)=>`<span class="${i===(idx%Math.max(1,list.length))?'on':''}"></span>`).join('');
@@ -1990,9 +2033,9 @@ function putarFlyer(ulang){
   clearInterval(timer);
   const bar=$('progress');
   if(bar){bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition=`width ${ms}ms linear`;bar.style.width='100%';});}
-  if(list.length>1)timer=setInterval(()=>{idx=(idx+1)%list.length;putarFlyer();},ms);
+  if(list.length>1)timer=setInterval(()=>{idx=(idx+1)%list.length;putarFlyer();},ms);else timer=null;
  };
- if(f.jenis!=='video')jadwalBerikut(durasi);else{clearInterval(timer);const bar0=$('progress');if(bar0){bar0.style.transition='none';bar0.style.width='0';}}
+ if(f.jenis!=='video')jadwalBerikut(durasi);else{clearInterval(timer);timer=null;const bar0=$('progress');if(bar0){bar0.style.transition='none';bar0.style.width='0';}}
  const vid=elFlyer.querySelector('video.full');
  if(vid){
   const kandidat=kandidatVideo(sumberVideo);let idxSumber=0,percobaan=0,sudahMain=false;
@@ -2037,13 +2080,17 @@ function putarFlyer(ulang){
   });
   setTimeout(()=>{if(!sudahMain&&vid.isConnected&&window.__flyerTerakhirId===idFlyer)jadwalSetelahMain();},60000);
   vid.addEventListener('playing',()=>{
-   sudahMain=true;if(muat)muat.style.display='none';jadwalSetelahMain();
+   sudahMain=true;if(muat)muat.style.display='none';elFlyer.classList.add('video-main');jadwalSetelahMain();
    if(vid.muted&&percobaanUnmute<6){
     percobaanUnmute++;
     setTimeout(()=>{if(vid.isConnected&&!vid.paused&&vid.muted)nyalakanSuara();},percobaanUnmute===1?500:2500);
    }
   });
   ['canplay','loadeddata','loadedmetadata'].forEach(ev=>vid.addEventListener(ev,()=>{if(vid.paused)cobaMain();}));
+  ['waiting','stalled'].forEach(ev=>vid.addEventListener(ev,()=>{
+   setTimeout(()=>{if(vid.isConnected&&window.__flyerTerakhirId===idFlyer&&vid.paused)cobaMain();},1200);}));
+  vid.addEventListener('ended',()=>{
+   if(vid.isConnected&&window.__flyerTerakhirId===idFlyer&&list.length>1){idx=(idx+1)%list.length;putarFlyer();}});
   let tandaProgres='',tanpaProgres=0,putaranGagal=0;
   const sumberBerikutnya=()=>{
    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected||sudahMain)return;
@@ -2052,7 +2099,7 @@ function putarFlyer(ulang){
     // Cadangan terakhir: pemutar preview Drive (autoplay) bila elemen video
     // TV/browser tetap gagal memuat MP4 langsung.
     const ifr=document.createElement('iframe');
-    ifr.src='https://drive.google.com/file/d/'+idDriveDariUrl(sumberVideo)+'/preview?autoplay=1&mute=0';
+    ifr.src='https://drive.google.com/file/d/'+idDriveDariUrl(sumberVideo)+'/preview?autoplay=1&mute=0&rm=minimal';elFlyer.classList.add('video-main');
     ifr.allow='autoplay; encrypted-media';ifr.allowFullscreen=true;
     ifr.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000';
     vid.replaceWith(ifr);if(muat)muat.style.display='none';

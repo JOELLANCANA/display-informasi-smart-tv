@@ -1,8 +1,8 @@
 {
-  "catatan": "Web v30: video preload blob cache sebelum giliran, langsung play dari memori, timer rotasi mulai saat playing, tanpa reload berulang; upload MP4 faststart moov di depan + optimasi maks 720p/1,2Mbps untuk file besar.",
+  "catatan": "Web v31 QA menyeluruh: rotasi tidak macet saat flyer baru masuk, fallback slide teks bila gambar gagal, sesi token tidak gagal simpan karena gambar raksasa, retry respons server tidak valid, cache video dibersihkan, panel info gulir otomatis, video stall pulih.",
   "url_apk": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk",
   "versi": "2.6",
-  "web_versi": 30,
+  "web_versi": 31,
   "url_apk_sumber": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "url_apk_github_b64": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64"
 }
