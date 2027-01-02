@@ -1,5 +1,5 @@
 // Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 10 (running text tiap admin unit + running text broadcast Super Admin ke semua TV; token tersimpan/cepat tetap).
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 11 (cadangan gambar spreadsheet bila Drive API project GCP ditolak; running text/token tetap).
 // Satu spreadsheet induk, data tiap unit terpisah:
 //   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
 // Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
@@ -19,7 +19,7 @@ const SPREADSHEET_ID = '';
 
 // Memo per-eksekusi + CacheService: request display tidak membuka spreadsheet
 // dan membaca sheet Akun berulang-ulang.
-var _ssMemo = null, _akunMemo = null, _secretMemo = null, _adminTokenMemo = undefined;
+var _ssMemo = null, _akunMemo = null, _secretMemo = null, _adminTokenMemo = undefined, _gambarMemo = {};
 function cache_() { try { return CacheService.getScriptCache(); } catch (e) { return null; } }
 function hapusCacheAkun_() {
   _akunMemo = null;
@@ -57,7 +57,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:10, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
+      ok:true, app:'display-informasi-smart-tv', versi:11, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -166,6 +166,7 @@ function pastikanStruktur_(ss, paksa) {
   siapkanSheet_(ss, 'Informasi', HEAD_INFO_LAMA, [], [10,8,12,34,64,9]);
   siapkanSheet_(ss, 'Pengaturan', HEAD_SETTING, [], [16,70,52]);
   siapkanSheet_(ss, 'Akun', HEAD_AKUN, [], [16,38,30,30,38,14,16,10,34,20,16,20,18,34,20,11]);
+  siapkanSheet_(ss, 'Gambar_Data', ['ID','Urutan','Mime','Data'], [], [28,10,16,60]);
   siapkanSheet_(ss, 'Flyer_BROADCAST', HEAD_FLYER, [], [16,8,10,12,42,60,42,9,14,22]);
   siapkanSheet_(ss, 'Informasi_BROADCAST', HEAD_INFO, [], [16,8,12,34,64,9,14]);
   siapkanSheet_(ss, 'Pengaturan_BROADCAST', HEAD_SETTING, [], [26,70,52]);
@@ -934,6 +935,7 @@ function tulisSetting_(sh, s, akun, global) {
 function urlGambarLangsung_(url) {
   var u = String(url || '').trim();
   if (!u || u.indexOf('data:') === 0) return u;
+  if (u.indexOf('sheetimg:') === 0) return bacaGambarSheet_(u.slice(9));
   var m = u.match(/drive\.google\.com\/file\/d\/([\w-]+)/) ||
           u.match(/[?&]id=([\w-]+)/) ||
           u.match(/googleusercontent\.com\/d\/([\w-]+)/);
@@ -941,7 +943,7 @@ function urlGambarLangsung_(url) {
 }
 function gambarUntukSheet_(it) {
   const g = String(it.gambar || '').trim();
-  if (!g) return g;
+  if (!g || g.indexOf('sheetimg:') === 0) return g;
   if (g.indexOf('data:') === 0) {
     const m = g.match(/^data:([^;]+);base64,(.*)$/);
     if (!m || m[2].length > 12000000) return '';
@@ -962,9 +964,50 @@ function gambarUntukSheet_(it) {
   return urlGambarLangsung_(g);
 }
 function simpanGambarDrive_(blob) {
-  const f = DriveApp.getFolderById(FOLDER_ID).createFile(blob);
-  f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  return 'https://lh3.googleusercontent.com/d/' + f.getId() + '=w1920';
+  // DriveApp bawaan (bukan advanced Drive service). Bila project GCP
+  // menolak mengaktifkan API drive, simpan gambar terpotong di sheet
+  // Gambar_Data agar simpan flyer tidak gagal total dengan alert izin.
+  try {
+    const f = DriveApp.getFolderById(FOLDER_ID).createFile(blob);
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return 'https://lh3.googleusercontent.com/d/' + f.getId() + '=w1920';
+  } catch (e) {
+    return simpanGambarSheet_(blob);
+  }
+}
+function simpanGambarSheet_(blob) {
+  const b64 = Utilities.base64Encode(blob.getBytes());
+  const mime = blob.getContentType() || 'image/jpeg';
+  const id = 'g' + sha256Hex_(b64.slice(0, 5000) + b64.slice(-5000) + ':' + b64.length).slice(0, 24);
+  const ss = spreadsheet_();
+  let sh = ss.getSheetByName('Gambar_Data');
+  if (!sh) sh = siapkanSheet_(ss, 'Gambar_Data', ['ID','Urutan','Mime','Data'], [], [28,10,16,60]);
+  const ada = sh.getLastRow() > 1 &&
+    sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().some(function (r) { return String(r[0]) === id; });
+  if (!ada) {
+    const baris = [], ukuran = 40000;
+    for (let i = 0, n = 0; i < b64.length; i += ukuran, n++) {
+      baris.push([id, n, mime, b64.slice(i, i + ukuran)]);
+    }
+    sh.getRange(sh.getLastRow() + 1, 1, baris.length, 4).setValues(baris);
+  }
+  _gambarMemo[id] = 'data:' + mime + ';base64,' + b64;
+  return 'sheetimg:' + id;
+}
+function bacaGambarSheet_(id) {
+  if (_gambarMemo[id]) return _gambarMemo[id];
+  try {
+    const sh = spreadsheet_().getSheetByName('Gambar_Data');
+    if (!sh || sh.getLastRow() < 2) return '';
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
+      .filter(function (r) { return String(r[0]) === id; })
+      .sort(function (a, b) { return Number(a[1]) - Number(b[1]); });
+    if (!rows.length) return '';
+    const hasil = 'data:' + (String(rows[0][2] || 'image/jpeg')) + ';base64,' +
+      rows.map(function (r) { return String(r[3] || ''); }).join('');
+    _gambarMemo[id] = hasil;
+    return hasil;
+  } catch (e) { return ''; }
 }
 
 /* ---------------- BANTUAN ---------------- */
