@@ -1,6 +1,6 @@
 {
-  "catatan": "Web v20: upload banyak gambar sekaligus (flyer unit + broadcast), indikator per file+total, tiap gambar bahan terpisah. APK shell v2.5 tetap.",
+  "catatan": "Web v21: efek transisi flyer slide/zoom/fade/merge/flip/ken burns per admin unit + broadcast Super Admin dengan pratinjau; label Login Admin Unit. APK shell v2.5 tetap.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "versi": "2.5",
-  "web_versi": 20
+  "web_versi": 21
 }

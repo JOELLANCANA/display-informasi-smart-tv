@@ -6,7 +6,7 @@
 *{box-sizing:border-box;margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif}
 body{background:#0b1f18;color:#fff;min-height:100vh}
 .hidden{display:none!important}
-/* MODE APK: hanya isi Token + display; tanpa Login Browser/Daftar/Super Admin/Admin Unit */
+/* MODE APK: hanya isi Token + display; tanpa Login Admin Unit/Daftar/Super Admin */
 body.mode-apk .tabs,body.mode-apk #login,body.mode-apk #daftar,body.mode-apk #menunggu,body.mode-apk #superlogin,body.mode-apk #superadmin,body.mode-apk #admin,body.mode-apk #btn-admin-unit{display:none!important}
 button{cursor:pointer}
 /* LAYAR AKUN (login / daftar / menunggu / super admin) */
@@ -483,6 +483,36 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
  #display.tema-gerak,#display.tema-gerak::before,#display.tema-gerak::after,.tema-preview{animation:none!important}
 }
 
+
+/* EFEK TRANSISI FLYER: slide/zoom/fade/merge/flip/ken burns per admin unit + broadcast */
+.flyer{perspective:1200px}
+.flyer.transisi-slide{animation:transisiSlide .85s cubic-bezier(.22,.9,.28,1) both}
+.flyer.transisi-zoom{animation:transisiZoom .85s cubic-bezier(.22,.9,.28,1) both}
+.flyer.transisi-fade{animation:transisiFade .8s ease both}
+.flyer.transisi-merge{animation:transisiFade .95s ease both}
+.flyer.transisi-flip{animation:transisiFlip .9s cubic-bezier(.22,.9,.28,1) both;transform-origin:center}
+.flyer.transisi-kenburns img.full{animation:transisiKenBurns 8s ease-in-out both;will-change:transform}
+.flyer .transisi-lama{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;border-radius:inherit;animation:transisiLamaKeluar .95s ease both}
+.flyer .transisi-lama .progress,.flyer .transisi-lama .dots{display:none}
+@keyframes transisiSlide{from{opacity:.25;transform:translateX(7%)}to{opacity:1;transform:translateX(0)}}
+@keyframes transisiZoom{from{opacity:.2;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@keyframes transisiFade{from{opacity:0}to{opacity:1}}
+@keyframes transisiFlip{from{opacity:.25;transform:rotateY(72deg) scale(.97)}to{opacity:1;transform:rotateY(0) scale(1)}}
+@keyframes transisiKenBurns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.14) translate(-1.6%,-1.2%)}}
+@keyframes transisiLamaKeluar{from{opacity:1}to{opacity:0}}
+.transisi-preview{position:relative;height:112px;border-radius:20px;overflow:hidden;margin:8px 0 14px;border:2px solid #dfe8e2;background:#063d27;perspective:900px}
+.transisi-preview .tp-isi{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:900;letter-spacing:.12em;text-align:center;padding:12px;text-shadow:0 2px 14px #000}
+.transisi-preview .tp-a{background:linear-gradient(130deg,#0a7a4b,#063d27)}
+.transisi-preview .tp-b{background:linear-gradient(130deg,#6d28d9,#be185d)}
+.transisi-preview.jalan-slide .tp-isi{animation:transisiSlide .85s cubic-bezier(.22,.9,.28,1) both}
+.transisi-preview.jalan-zoom .tp-isi{animation:transisiZoom .85s cubic-bezier(.22,.9,.28,1) both}
+.transisi-preview.jalan-fade .tp-isi,.transisi-preview.jalan-merge .tp-isi{animation:transisiFade .9s ease both}
+.transisi-preview.jalan-flip .tp-isi{animation:transisiFlip .9s cubic-bezier(.22,.9,.28,1) both}
+.transisi-preview.jalan-kenburns .tp-isi{animation:transisiKenBurns 3.2s ease-in-out both}
+@media (prefers-reduced-motion:reduce){
+ .flyer.transisi-slide,.flyer.transisi-zoom,.flyer.transisi-fade,.flyer.transisi-merge,.flyer.transisi-flip,.flyer.transisi-kenburns img.full,.flyer .transisi-lama,.transisi-preview .tp-isi{animation:none!important}
+}
+
 /* INFO KECIL RINGKAS: tidak mengganggu flyer (Joel 2027-01-02) */
 #display main{grid-template-columns:minmax(0,1fr) clamp(190px,17vw,260px);gap:clamp(8px,1.2vw,18px)}
 #display aside{padding:clamp(10px,1.8vh,18px) clamp(10px,1.1vw,16px);border-radius:28px 28px 18px 18px}
@@ -524,7 +554,7 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <p>Cukup masukkan <b>Token Verifikasi Display 4 karakter</b> yang di-generate di akun Anda. Sistem mengenali akunnya dan bahan display unit Anda tampil otomatis. Login sekali, TV mengingatnya.</p>
   <div class="tabs">
     <button class="aktif" onclick="layar('displaytv')">Display TV</button>
-    <button onclick="layar('login')">Login Browser</button>
+    <button onclick="layar('login')">Login Admin Unit</button>
     <button onclick="layar('daftar')">Daftar Akun</button>
     <button onclick="layar('superlogin')">Super Admin</button>
   </div>
@@ -537,18 +567,18 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
    <span><b>Simpan token di perangkat ini</b><small>Token tersimpan: TV dimatikan lalu dihidupkan dan aplikasi dibuka lagi, display langsung terbuka otomatis tanpa mengetik token ulang. Hilangkan centang bila token tidak boleh disimpan sesudah aplikasi ditutup.</small></span></label>
   <button class="btn" onclick="masukDisplay()">Tampilkan Display</button>
   <p class="hint" id="hint-token">Token 4 karakter di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Token bisa dibuat ulang; token lama langsung tidak berlaku.<br>
-  Untuk input data, gunakan tab <b>Login Browser</b> dengan username + password.</p>
+  Untuk input data, gunakan tab <b>Login Admin Unit</b> dengan username + password.</p>
  </div>
 </section>
 
-<!-- LOGIN BROWSER (input data) -->
+<!-- LOGIN ADMIN UNIT (input data) -->
 <section id="login" class="layar-akun hidden">
  <div class="card">
-  <h1>Login Browser</h1>
+  <h1>Login Admin Unit</h1>
   <p>Untuk <b>input data</b> dari HP/laptop: login dengan <b>username + password</b> akun unit yang sudah disetujui Super Admin.</p>
   <div class="tabs">
     <button onclick="layar('displaytv')">Display TV</button>
-    <button class="aktif" onclick="layar('login')">Login Browser</button>
+    <button class="aktif" onclick="layar('login')">Login Admin Unit</button>
     <button onclick="layar('daftar')">Daftar Akun</button>
     <button onclick="layar('superlogin')">Super Admin</button>
   </div>
@@ -571,7 +601,7 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <p>Isi data unit Anda. Setelah terkirim, akun berstatus <b>Menunggu Persetujuan</b> Super Admin dan <b>belum bisa login</b>.</p>
   <div class="tabs">
     <button onclick="layar('displaytv')">Display TV</button>
-    <button onclick="layar('login')">Login Browser</button>
+    <button onclick="layar('login')">Login Admin Unit</button>
     <button class="aktif" onclick="layar('daftar')">Daftar Akun</button>
     <button onclick="layar('superlogin')">Super Admin</button>
   </div>
@@ -619,7 +649,7 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   <p>Khusus pengelola utama: menyetujui/menolak pendaftaran akun dan mengaktifkan/menonaktifkan akun unit.</p>
   <div class="tabs">
     <button onclick="layar('displaytv')">Display TV</button>
-    <button onclick="layar('login')">Login Browser</button>
+    <button onclick="layar('login')">Login Admin Unit</button>
     <button onclick="layar('daftar')">Daftar Akun</button>
     <button class="aktif" onclick="layar('superlogin')">Super Admin</button>
   </div>
@@ -661,6 +691,21 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
     <button class="btn kecil abu" id="btn-bc-ai" onclick="generateBroadcast()">Generate Gambar AI</button>
    </div>
    <div id="bc-pratinjau"></div>
+   <h3>Efek Transisi Flyer Broadcast</h3>
+   <p class="hint">Transisi khusus saat <b>flyer broadcast Super Admin</b> tampil di display unit mana pun. Flyer unit memakai transisi pilihan admin unit masing-masing.</p>
+   <label>Model transisi broadcast</label>
+   <select id="bc-transisi" onchange="pratinjauTransisi('bc-transisi','bc-transisi-preview')">
+     <option value="slide">➡️ Slide — geser masuk dari kanan</option>
+     <option value="zoom">🔍 Zoom — membesar halus</option>
+     <option value="fade">🌫️ Fade — muncul perlahan</option>
+     <option value="merge">🔀 Merge — menyatu/crossfade dari flyer lama</option>
+     <option value="flip">🪟 Flip — berputar 3D</option>
+     <option value="kenburns">🎥 Ken Burns — zoom + geser pelan selama tampil</option>
+    </select>
+   <div class="transisi-preview" id="bc-transisi-preview"><div class="tp-isi tp-a">PRATINJAU TRANSISI BROADCAST</div></div>
+   <div class="aksi"><button class="btn kecil abu" onclick="pratinjauTransisi('bc-transisi','bc-transisi-preview')">▶ Putar Pratinjau</button>
+   <button class="btn kecil" onclick="simpanTransisiBroadcast()">Simpan Transisi Broadcast</button></div>
+   <p class="hint" id="bc-transisi-status"></p>
   </div>
   <h3>Running Text Broadcast Super Admin</h3>
   <p>Running text dari Super Admin bisa tampil di <b>semua TV</b> atau hanya <b>TV/unit tertentu</b>, digabung dengan running text unit masing-masing.</p>
@@ -804,6 +849,22 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
     <button class="btn" onclick="simpanTemaGerak()">Simpan Tema Latar</button>
     <p class="hint" id="tema-status"></p>
    </div>
+  <div class="panel" id="panel-transisi-flyer"><h2>Efek Transisi Flyer Unit Ini</h2>
+   <p class="editor-sub">Pilih model transisi saat flyer berganti di display TV unit ini. Setiap admin unit punya pilihan sendiri; flyer <b>broadcast Super Admin</b> memakai transisi broadcast dari Super Admin.</p>
+   <label>Model transisi flyer</label>
+   <select id="s-transisi" onchange="pratinjauTransisi('s-transisi','transisi-preview')">
+     <option value="slide">➡️ Slide — geser masuk dari kanan</option>
+     <option value="zoom">🔍 Zoom — membesar halus</option>
+     <option value="fade">🌫️ Fade — muncul perlahan</option>
+     <option value="merge">🔀 Merge — menyatu/crossfade dari flyer lama</option>
+     <option value="flip">🪟 Flip — berputar 3D</option>
+     <option value="kenburns">🎥 Ken Burns — zoom + geser pelan selama tampil</option>
+    </select>
+   <div class="transisi-preview" id="transisi-preview"><div class="tp-isi tp-a">PRATINJAU TRANSISI FLYER</div></div>
+   <div class="aksi"><button class="btn kecil abu" onclick="pratinjauTransisi('s-transisi','transisi-preview')">▶ Putar Pratinjau</button>
+   <button class="btn kecil" onclick="simpanTransisiUnit()">Simpan Transisi Flyer</button></div>
+   <p class="hint" id="transisi-status"></p>
+  </div>
   <div class="panel"><h2>Running Text Unit Ini</h2>
    <p class="editor-sub">Buat/edit running text unit Anda sendiri. Tampil di bagian bawah display TV unit ini, digabung dengan running text broadcast Super Admin bila ada.</p>
    <label>Running text</label><textarea id="r-teks" rows="3" maxlength="1000" placeholder="mis. Selamat datang di unit kami..."></textarea>
@@ -872,7 +933,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=20; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=21; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'',url:''};
@@ -899,6 +960,31 @@ function simpanTemaGerak(){
  pratinjauTemaGerak();jadwalSimpan();
  const st=$('tema-status');if(st)st.textContent=v?('Tersimpan. Tema '+TEMA_GERAK[v].label+' tampil bergerak di display TV unit ini (update otomatis).'):'Tersimpan. Display kembali ke tema klasik.';
  toast(v?'Tema latar bergerak tersimpan':'Tema klasik tersimpan');
+}
+
+const TRANSISI_FLYER={slide:'Slide',zoom:'Zoom',fade:'Fade',merge:'Merge',flip:'Flip',kenburns:'Ken Burns'};
+function transisiValid(v){return TRANSISI_FLYER[v]?v:'fade';}
+function pratinjauTransisi(selectId,boxId){
+ const sel=$(selectId),box=$(boxId);if(!sel||!box)return;
+ const v=transisiValid(sel.value);sel.value=v;
+ const isi=box.querySelector('.tp-isi');if(!isi)return;
+ isi.className='tp-isi '+(isi.classList.contains('tp-a')?'tp-b':'tp-a');
+ isi.textContent='PRATINJAU • '+TRANSISI_FLYER[v].toUpperCase();
+ box.className='transisi-preview';void box.offsetWidth;box.classList.add('jalan-'+v);
+}
+function simpanTransisiUnit(){
+ if(!data)return;const v=transisiValid($('s-transisi').value);
+ data.setting.transisi=v;pratinjauTransisi('s-transisi','transisi-preview');jadwalSimpan();
+ const st=$('transisi-status');if(st)st.textContent='Tersimpan. Transisi '+TRANSISI_FLYER[v]+' berlaku di display TV unit ini (update otomatis).';
+ toast('Transisi flyer '+TRANSISI_FLYER[v]+' tersimpan');
+}
+async function simpanTransisiBroadcast(){
+ const v=transisiValid($('bc-transisi').value);pratinjauTransisi('bc-transisi','bc-transisi-preview');
+ try{superSibuk=true;const j=await api({action:'super_transisi_save',token:superToken,transisiBroadcast:v});
+  const tersimpan=transisiValid(j.transisiBroadcast||v);$('bc-transisi').value=tersimpan;
+  $('bc-transisi-status').textContent='Tersimpan. Flyer broadcast tampil dengan transisi '+TRANSISI_FLYER[tersimpan]+' di semua display tujuan (update otomatis).';
+  toast('Transisi broadcast '+TRANSISI_FLYER[tersimpan]+' tersimpan');
+ }catch(e){alert('Transisi broadcast belum tersimpan. '+e.message);}finally{superSibuk=false;}
 }
 
 function toast(pesan){const t=$('toast');t.textContent=pesan;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
@@ -1225,7 +1311,7 @@ async function muatSuper(manual){
  try{
   const j=await api({action:'super_list',token:superToken});
   superAkun=j.akun||[];gambarSuper();gambarPilihanTujuan();
-  try{const b=await api({action:'super_broadcast_load',token:superToken});broadcastItems=b.items||[];gambarBroadcast();if(b.runningBroadcast&&document.activeElement!==$('bc-running')){$('bc-running').value=b.runningBroadcast.teks||'';$('bc-running-aktif').checked=b.runningBroadcast.aktif!==false;const tj=String(b.runningBroadcast.tujuan||'SEMUA');if(tj!==tujuanRunningTerakhir){tujuanRunningTerakhir=tj;setTujuan('bc-running-tujuan-mode','bc-running-tujuan-list',tj);}}}catch(e){}
+  try{const b=await api({action:'super_broadcast_load',token:superToken});broadcastItems=b.items||[];gambarBroadcast();if(b.transisiBroadcast&&$('bc-transisi')&&document.activeElement!==$('bc-transisi')){$('bc-transisi').value=transisiValid(b.transisiBroadcast);}if(b.runningBroadcast&&document.activeElement!==$('bc-running')){$('bc-running').value=b.runningBroadcast.teks||'';$('bc-running-aktif').checked=b.runningBroadcast.aktif!==false;const tj=String(b.runningBroadcast.tujuan||'SEMUA');if(tj!==tujuanRunningTerakhir){tujuanRunningTerakhir=tj;setTujuan('bc-running-tujuan-mode','bc-running-tujuan-list',tj);}}}catch(e){}
   const el=$('super-muat');if(el)el.textContent='Terakhir diperbarui '+new Date().toLocaleTimeString('id-ID');
   if(manual)toast('Daftar pendaftar diperbarui: '+superAkun.filter(a=>a.status==='Menunggu').length+' menunggu');
  }catch(e){if(manual)alert(e.message);}
@@ -1263,6 +1349,13 @@ function editAkun(username){
    <option value="senja" ${a.temaGerak==='senja'?'selected':''}>🌇 Senja Berani (bergerak)</option>
    <option value="samudra" ${a.temaGerak==='samudra'?'selected':''}>🌊 Samudra Berani (bergerak)</option>
    <option value="zamrud" ${a.temaGerak==='zamrud'?'selected':''}>💚 Zamrud Emas Berani (bergerak)</option></select>
+  <label>Efek transisi flyer display unit ini</label><select id="edit-transisi">
+   <option value="slide" ${a.transisi==='slide'?'selected':''}>➡️ Slide</option>
+   <option value="zoom" ${a.transisi==='zoom'?'selected':''}>🔍 Zoom</option>
+   <option value="fade" ${!a.transisi||a.transisi==='fade'?'selected':''}>🌫️ Fade</option>
+   <option value="merge" ${a.transisi==='merge'?'selected':''}>🔀 Merge (crossfade)</option>
+   <option value="flip" ${a.transisi==='flip'?'selected':''}>🪟 Flip 3D</option>
+   <option value="kenburns" ${a.transisi==='kenburns'?'selected':''}>🎥 Ken Burns</option></select>
   <label>Status</label><select id="edit-status">
    <option ${a.status==='Menunggu'?'selected':''}>Menunggu</option>
    <option ${a.status==='Disetujui'?'selected':''}>Disetujui</option>
@@ -1277,7 +1370,7 @@ function editAkun(username){
 async function simpanEditAkun(username){
  try{const j=await api({action:'super_edit',token:superToken,username,
    unit:$('edit-unit').value,pj:$('edit-pj').value,kontak:$('edit-kontak').value,
-   header:$('edit-header').value,warna:$('edit-warna').value,temaGerak:$('edit-tema-gerak')?$('edit-tema-gerak').value:'',
+   header:$('edit-header').value,warna:$('edit-warna').value,temaGerak:$('edit-tema-gerak')?$('edit-tema-gerak').value:'',transisi:$('edit-transisi')?$('edit-transisi').value:'fade',
    status:$('edit-status').value,aktif:$('edit-aktif').checked});
   superAkun=j.akun;$('super-edit').innerHTML='';gambarSuper();toast('Akun '+username+' diperbarui');
  }catch(e){alert(e.message);}
@@ -1636,13 +1729,25 @@ function putarFlyer(ulang){
  const list=flyerAktif(),s=data.setting||{},warna=s.warna||akunAktif.warna,gelap=s.gelap||warnaGelap(warna);
  const f=list.length?list[idx%list.length]:{judul:'Belum ada flyer aktif',isi:'Aktifkan flyer dari Arsip Saya di Panel Admin unit.',gambar:''};
  const kandidat=kandidatGambar(f.gambar);
- $('flyer').style.background=`linear-gradient(140deg,${warna},${gelap})`;
- $('flyer').innerHTML='<div class="progress" id="progress"></div><div class="dots" id="dots"></div>'+
+ const elFlyer=$('flyer');
+ const modeTransisi=transisiValid(f.broadcast?(s.transisiBroadcast||s.transisi):s.transisi);
+ const idFlyer=String(f.id||f.judul||'');
+ const berganti=window.__flyerTerakhirId!==undefined&&window.__flyerTerakhirId!==idFlyer;
+ const htmlLama=(berganti&&modeTransisi==='merge')?elFlyer.innerHTML:'';
+ const bgLama=elFlyer.style.background;
+ window.__flyerTerakhirId=idFlyer;
+ elFlyer.dataset.transisi=modeTransisi;
+ elFlyer.classList.remove('transisi-slide','transisi-zoom','transisi-fade','transisi-merge','transisi-flip','transisi-kenburns');
+ elFlyer.style.background=`linear-gradient(140deg,${warna},${gelap})`;
+ elFlyer.innerHTML='<div class="progress" id="progress"></div><div class="dots" id="dots"></div>'+
   (kandidat.length?`<img class="full" src="${esc(kandidat[0])}" data-cadangan="${esc(kandidat.slice(1).join('|'))}" onerror="gambarGagal(this)" alt="">`:'')+
   ((kandidat.length&&!(f.judul||'').trim()&&!(f.isi||'').trim())?'':`<div class="${kandidat.length?'overlay':''}"><span class="badge">${esc((f.label||s.badge||akunAktif.badge||'INFORMASI').toUpperCase().slice(0,42))}</span>${(f.judul||'').trim()?`<h2>${esc(f.judul)}</h2>`:''}${(f.isi||'').trim()?`<p>${esc(f.isi)}</p>`:''}</div>`);
  $('dots').innerHTML=list.map((_,i)=>`<span class="${i===(idx%Math.max(1,list.length))?'on':''}"></span>`).join('');
- clearInterval(timer);
  const durasi=Math.max(3,Number(s.durasi)||8)*1000;
+ if(htmlLama){const lama=document.createElement('div');lama.className='transisi-lama';lama.style.background=bgLama;lama.innerHTML=htmlLama;elFlyer.appendChild(lama);setTimeout(()=>lama.remove(),1000);}
+ if(berganti||modeTransisi==='kenburns'){void elFlyer.offsetWidth;elFlyer.classList.add('transisi-'+modeTransisi);
+  if(modeTransisi==='kenburns'){const imgKb=elFlyer.querySelector('img.full');if(imgKb)imgKb.style.animationDuration=durasi+'ms';}}
+ clearInterval(timer);
  const bar=$('progress');
  if(bar){bar.style.transition='none';bar.style.width='0';requestAnimationFrame(()=>{bar.style.transition=`width ${durasi}ms linear`;bar.style.width='100%';});}
  if(list.length>1)timer=setInterval(()=>{idx=(idx+1)%list.length;putarFlyer();},durasi);
@@ -2138,6 +2243,7 @@ function segarkanAdmin(){
  if($('r-aktif'))$('r-aktif').checked=s.runningAktif!==false;
  $('s-durasi').value=s.durasi||8;$('s-panel').checked=s.panel!==false;
  if($('s-tema-gerak')){$('s-tema-gerak').value=temaGerakValid(s.temaGerak);pratinjauTemaGerak();}
+ if($('s-transisi'))$('s-transisi').value=transisiValid(s.transisi);
  if([...$('s-warna').options].some(o=>o.value===(s.warna||akunAktif.warna)))$('s-warna').value=s.warna||akunAktif.warna;
  $('a-db').textContent='Sheet Flyer_'+sesi.username.toUpperCase()+', Informasi_'+sesi.username.toUpperCase()+', Pengaturan_'+sesi.username.toUpperCase()+' di spreadsheet induk — terpisah dari unit lain. Endpoint Apps Script terkunci.';
  perbaruiPreview();
