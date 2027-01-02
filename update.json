@@ -1,5 +1,6 @@
 {
-  "catatan": "v2.5: APK shell memuat versi web live mode token-saja (?apk=1) sehingga update tampilan/fitur berikutnya otomatis tampil tanpa download/install ulang; fallback offline aset lokal bila internet putus. Install v2.5 sekali saja.",
+  "catatan": "Web v13: Super Admin reset konten semua unit+broadcast / unit tertentu dengan backup; display TV refresh data tiap 15 detik dan memuat ulang otomatis bila versi web naik, tanpa menyentuh TV. APK shell v2.5 tetap, install sekali saja.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
-  "versi": "2.5"
+  "versi": "2.5",
+  "web_versi": 13
 }

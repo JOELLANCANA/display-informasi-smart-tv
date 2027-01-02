@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="id"><head><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Display Informasi TV Multi-Akun — UIN Ar-Raniry</title>
 <style>
 *{box-sizing:border-box;margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif}
@@ -607,6 +608,23 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
   </div>
   <h3>Arsip Broadcast Super Admin</h3>
   <div id="super-broadcast"></div>
+
+  <h2 class="judul">Reset Konten (Super Admin)</h2>
+  <p>Reset <b>bahan / konten / pengumuman / informasi</b> yang diupload admin kembali ke <b>default</b>. Sebelum reset, data lama otomatis di-<b>backup</b> ke sheet <b>Backup_Reset_*</b> di spreadsheet. Akun, password, token, nama header, dan warna tema <b>tetap</b>.</p>
+  <div style="text-align:left">
+   <label>Pilihan reset</label>
+   <label class="check"><input type="radio" name="reset-lingkup" value="semua" checked onchange="sesuaikanResetKonten()"> Reset <b>semua unit + broadcast</b> (semua admin)</label>
+   <label class="check"><input type="radio" name="reset-lingkup" value="unit" onchange="sesuaikanResetKonten()"> Reset <b>satu unit tertentu</b> saja</label>
+   <div id="reset-unit-wrap" class="hidden">
+    <label>Unit yang direset</label><select id="reset-unit"></select>
+   </div>
+   <label>Ketik <b>RESET</b> untuk konfirmasi</label>
+   <input id="reset-konfirmasi" placeholder="RESET" autocomplete="off">
+   <div class="aksi" style="margin-top:10px">
+    <button class="btn kecil merah" onclick="resetKontenSuper()">Reset Konten Sekarang</button>
+   </div>
+   <p class="hint" id="reset-status"></p>
+  </div>
   <h2 class="judul">Dashboard Data Akun (sheet Akun)</h2>
   <p>Semua data akun ditampilkan di sini, termasuk hash password terpotong dan Token Verifikasi yang sudah di-generate.</p>
   <div class="filter-akun">
@@ -762,6 +780,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
+const VERSI_WEB=13; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'',url:''};
@@ -1136,7 +1155,7 @@ async function gantiPassword(){
 
 let tujuanRunningTerakhir='';
 function akunTujuan(){return (superAkun||[]).filter(a=>a.status==='Disetujui'&&a.aktif);}
-function gambarPilihanTujuan(){
+function gambarPilihanTujuan(){sesuaikanResetKonten();
  [['bc-tujuan-mode','bc-tujuan-list'],['bc-running-tujuan-mode','bc-running-tujuan-list']].forEach(([mode,listId])=>{
   const el=$(listId);if(!el)return;
   const tertentu=(document.querySelector('input[name="'+mode+'"]:checked')||{}).value==='tertentu';
@@ -1165,6 +1184,30 @@ function labelTujuan(tujuan){
  const t=String(tujuan||'SEMUA');
  if(!t||t==='SEMUA')return 'Semua Display';
  return t.split(',').map(u=>{const a=(superAkun||[]).find(x=>x.username===u.trim());return a?(a.unit||a.username):u.trim();}).join(', ');
+}
+
+
+function sesuaikanResetKonten(){
+ const unit=(document.querySelector('input[name="reset-lingkup"]:checked')||{}).value==='unit';
+ const w=$('reset-unit-wrap');if(w)w.classList.toggle('hidden',!unit);
+ const sel=$('reset-unit');
+ if(sel){const lama=sel.value;sel.innerHTML=(superAkun||[]).map(a=>`<option value="${esc(a.username)}">${esc(a.unit||a.username)} (${esc(a.username)})</option>`).join('');if(lama)sel.value=lama;}
+}
+async function resetKontenSuper(){
+ const lingkup=(document.querySelector('input[name="reset-lingkup"]:checked')||{}).value||'semua';
+ const username=lingkup==='unit'?($('reset-unit')||{}).value:'';
+ const konfirmasi=($('reset-konfirmasi').value||'').trim();
+ if(konfirmasi.toUpperCase()!=='RESET'){alert('Ketik RESET dulu untuk konfirmasi reset konten.');return;}
+ const namaUnit=lingkup==='unit'?((superAkun.find(a=>a.username===username)||{}).unit||username):'SEMUA unit + broadcast';
+ if(!confirm('Reset konten '+namaUnit+' kembali ke default?\n\nData lama dibackup otomatis ke sheet Backup_Reset_*.\nAkun, token, header, dan tema tetap.'))return;
+ try{
+  $('reset-status').textContent='Mereset konten '+namaUnit+'...';
+  const j=await api({action:'super_reset_konten',token:superToken,lingkup,username,konfirmasi});
+  $('reset-konfirmasi').value='';
+  $('reset-status').textContent=j.pesan||'Konten sudah direset ke default.';
+  toast('Konten direset: '+namaUnit);
+  muatSuper();
+ }catch(e){$('reset-status').textContent='';alert(e.message);}
 }
 
 function gambarBroadcast(){
@@ -1354,7 +1397,7 @@ async function refreshData(){
  }
  finally{sedangRefresh=false;}
 }
-function mulaiRefresh(){clearInterval(timerRefresh);timerRefresh=setInterval(refreshData,30000);}
+function mulaiRefresh(){clearInterval(timerRefresh);timerRefresh=setInterval(refreshData,15000);}
 function fullscreenTV(){
  try{if(window.AndroidTV&&AndroidTV.fullscreen){AndroidTV.fullscreen();return;}}catch(e){}
  const el=document.documentElement;if(el.requestFullscreen)el.requestFullscreen();
@@ -1839,7 +1882,7 @@ function gabungInfoUpdate(versi,url){
 async function cekUpdate(manual){
  if(data&&data.setting)gabungInfoUpdate(data.setting.versi_apk,data.setting.url_apk);
  try{const r=await fetch(URL_UPDATE_JSON+'?t='+Date.now(),{cache:'no-store'});
-  if(r.ok){const j=await r.json();gabungInfoUpdate(j.versi||j.version,j.url_apk||j.url);}}catch(e){}
+  if(r.ok){const j=await r.json();gabungInfoUpdate(j.versi||j.version,j.url_apk||j.url);const vw=Number(j.web_versi||0);if(vw>VERSI_WEB&&sessionStorage.getItem('displayTV_reload_web')!=String(vw)){sessionStorage.setItem('displayTV_reload_web',String(vw));const u=new URL(location.href);u.searchParams.set('v',String(vw));u.searchParams.set('t',String(Date.now()));location.replace(u.toString());return;}}}catch(e){}
  tampilUpdate();if(manual)toast('Pemeriksaan update selesai');
 }
 function unduhUpdate(){
@@ -1871,7 +1914,7 @@ document.addEventListener('keydown',e=>{
 ['e-tema','e-judul','e-isi','e-gaya'].forEach(id=>$(id).addEventListener('input',perbaruiPreview));
 if(MODE_APK){document.body.classList.add('mode-apk');const g=$('btn-ganti');if(g)g.textContent='Ganti Token';const h=$('hint-token');if(h)h.innerHTML='Token Verifikasi 4 karakter di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Untuk input data, daftar akun, dan Super Admin gunakan versi web dari browser.';}
 if($('simpan-token'))$('simpan-token').checked=MODE_APK;
-jam();setInterval(jam,1000);setInterval(()=>cekUpdate(false),30*60*1000);
+jam();setInterval(jam,1000);setInterval(()=>cekUpdate(false),5*60*1000);
 const adaSesi=muatSesi();
 async function validasiTokenTersimpan(){
  // Buka ulang (TV mati-hidup): display tampil dari simpanan, lalu token
