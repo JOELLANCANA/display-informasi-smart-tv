@@ -1156,13 +1156,12 @@ function gambarUntukSheet_(it) {
   if (g.indexOf('data:') === 0) {
     const m = g.match(/^data:([^;]+);base64,(.*)$/);
     if (!m || m[2].length > 12000000) return '';
-    const idAda = 'g' + sha256Hex_(m[2].slice(0, 5000) + m[2].slice(-5000) + ':' + m[2].length).slice(0, 24);
-    try { const shG = spreadsheet_().getSheetByName('Gambar_Data');
-      if (shG && shG.getLastRow() > 1 && shG.getRange(2, 1, shG.getLastRow() - 1, 1).getValues()
-          .some(function (r) { return String(r[0]) === idAda; })) return 'sheetimg:' + idAda;
-    } catch (e) {}
     const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1],
       'flyer-' + String(it.id || Date.now()) + '.' + (m[1].split('/')[1] || 'png'));
+    // Utamakan Drive: gambar lama yang tersimpan sebagai sheetimg/data URL
+    // bermigrasi menjadi URL lh3 kecil pada simpan berikutnya, sehingga
+    // muat display & hapus tidak lagi membawa payload megabyte.
+    // Bila Drive gagal, simpanGambarDrive_ jatuh ke sheet Gambar_Data.
     return simpanGambarDrive_(blob);
   }
   // Hasil Generate AI disimpan ke Drive agar URL stabil (lh3), bukan URL AI sementara.
