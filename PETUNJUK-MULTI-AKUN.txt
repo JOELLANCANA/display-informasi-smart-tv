@@ -91,9 +91,9 @@ UPDATE v2.3 - RESPONSIF RASIO + TOKEN TV:
 UPDATE v2.4 - APK HANYA TOKEN:
 - APK hanya layar isi Token Verifikasi Display, lalu display unit itu tampil
   (flyer/informasi/running text unit + broadcast Super Admin, update otomatis
-  tiap 30 detik). Tidak ada Login Browser, Daftar Akun, Super Admin, dan
+  tiap 30 detik). Tidak ada Login Admin Unit, Daftar Akun, Super Admin, dan
   Admin Unit di APK. Tombol Ganti Token tetap ada (remote atas juga).
-- Versi web browser tetap lengkap: Display TV token, Login Browser,
+- Versi web browser tetap lengkap: Display TV token, Login Admin Unit,
   Daftar Akun, Super Admin.
 
 UPDATE v2.5 - APK UPDATE OTOMATIS TANPA DOWNLOAD:
