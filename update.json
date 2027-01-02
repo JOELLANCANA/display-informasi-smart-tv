@@ -1,7 +1,8 @@
 {
-  "catatan": "Web v23: Unduh APK Terbaru dari server GitHub (APK v2.5 sama, disalin workflow dari file sumber), versi terbaca dari update.json GitHub; transisi flyer per admin+broadcast; label Login Admin Unit.",
+  "catatan": "Web v24: Unduh APK Terbaru dari server GitHub (file APK v2.5 sama di GitHub, versi terbaca dari update.json GitHub); transisi flyer per admin+broadcast; label Login Admin Unit.",
   "url_apk": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk",
   "versi": "2.5",
-  "web_versi": 23,
-  "url_apk_sumber": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t"
+  "web_versi": 24,
+  "url_apk_sumber": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
+  "url_apk_github_b64": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64"
 }

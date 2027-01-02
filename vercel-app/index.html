@@ -935,10 +935,10 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=23; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=24; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
-let infoUpdate={versi:'2.5',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
+let infoUpdate={versi:'2.5',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk',b64:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
 let tokenDisplaySaya='';
 
 
@@ -2293,21 +2293,42 @@ function tampilUpdate(){
  $('update-isi').textContent='Aplikasi terpasang versi '+terpasang+'. Data display dan akun tidak hilang.';
  banner.classList.remove('hidden');
 }
-function gabungInfoUpdate(versi,url){
+function gabungInfoUpdate(versi,url,b64){
  versi=String(versi||'').trim();url=String(url||'').trim();if(!versi||!url)return;
- if(!infoUpdate.versi||bandingVersi(versi,infoUpdate.versi)>=0)infoUpdate={versi,url};
+ if(!infoUpdate.versi||bandingVersi(versi,infoUpdate.versi)>=0)infoUpdate={versi,url,b64:String(b64||infoUpdate.b64||'').trim()};
  tampilUpdate();
 }
 async function cekUpdate(manual){
  if(data&&data.setting)gabungInfoUpdate(data.setting.versi_apk,data.setting.url_apk);
  try{const r=await fetch(URL_UPDATE_JSON+'?t='+Date.now(),{cache:'no-store'});
-  if(r.ok){const j=await r.json();gabungInfoUpdate(j.versi||j.version,j.url_apk||j.url);const vw=Number(j.web_versi||0);if(vw>VERSI_WEB&&sessionStorage.getItem('displayTV_reload_web')!=String(vw)){sessionStorage.setItem('displayTV_reload_web',String(vw));const u=new URL(location.href);u.searchParams.set('v',String(vw));u.searchParams.set('t',String(Date.now()));location.replace(u.toString());return;}}}catch(e){}
+  if(r.ok){const j=await r.json();gabungInfoUpdate(j.versi||j.version,j.url_apk||j.url,j.url_apk_github_b64);const vw=Number(j.web_versi||0);if(vw>VERSI_WEB&&sessionStorage.getItem('displayTV_reload_web')!=String(vw)){sessionStorage.setItem('displayTV_reload_web',String(vw));const u=new URL(location.href);u.searchParams.set('v',String(vw));u.searchParams.set('t',String(Date.now()));location.replace(u.toString());return;}}}catch(e){}
  tampilUpdate();if(manual)toast('Pemeriksaan update selesai');
 }
-function unduhUpdate(){
- if(!infoUpdate.url){toast('URL unduh APK belum tersedia');return;}
- try{if(window.AndroidTV&&AndroidTV.bukaUrl){AndroidTV.bukaUrl(infoUpdate.url);return;}}catch(e){}
- window.open(infoUpdate.url,'_blank');
+async function unduhUpdate(){
+ if(!infoUpdate.url&&!infoUpdate.b64){toast('URL unduh APK belum tersedia');return;}
+ toast('Menyiapkan APK v'+String(infoUpdate.versi||'').replace(/^v/i,'')+' dari server GitHub…');
+ // Utamakan file .apk langsung di GitHub bila sudah tersedia.
+ try{const cek=await fetch(infoUpdate.url,{method:'HEAD',cache:'no-store'});
+  if(cek.ok){try{if(window.AndroidTV&&AndroidTV.bukaUrl){AndroidTV.bukaUrl(infoUpdate.url);return;}}catch(e){}
+   window.open(infoUpdate.url,'_blank');return;}}catch(e){}
+ // APK yang sama disimpan di GitHub sebagai teks base64: unduh dari GitHub,
+ // susun kembali menjadi file .apk di perangkat, lalu unduh/install.
+ try{
+  const r=await fetch(infoUpdate.b64+'?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok)throw new Error('file APK di GitHub belum terbaca');
+  const teks=(await r.text()).replace(/\s+/g,'');
+  const potong=[];for(let i=0;i<teks.length;i+=32768){const bin=atob(teks.slice(i,i+32768));
+   const arr=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)arr[j]=bin.charCodeAt(j);potong.push(arr);}
+  const blob=new Blob(potong,{type:'application/vnd.android.package-archive'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='display-informasi-smart-tv-v'+String(infoUpdate.versi||'terbaru').replace(/^v/i,'')+'.apk';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  toast('APK dari GitHub terunduh. Buka file-nya lalu konfirmasi Install.');
+ }catch(e){
+  try{if(window.AndroidTV&&AndroidTV.bukaUrl){AndroidTV.bukaUrl(infoUpdate.url);return;}}catch(e2){}
+  window.open(infoUpdate.url,'_blank');
+ }
 }
 function tundaUpdate(){
  if(infoUpdate.versi)localStorage.setItem('displayTV_update_tunda_'+infoUpdate.versi,String(Date.now()+24*60*60*1000));
