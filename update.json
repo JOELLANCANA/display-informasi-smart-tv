@@ -1,6 +1,7 @@
 {
-  "catatan": "Web v22: tombol Unduh APK Terbaru (v2.5 dari Drive) di layar token; efek transisi flyer per admin unit+broadcast; label Login Admin Unit. APK shell v2.5 tetap.",
-  "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
+  "catatan": "Web v23: Unduh APK Terbaru dari server GitHub (APK v2.5 sama, disalin workflow dari file sumber), versi terbaca dari update.json GitHub; transisi flyer per admin+broadcast; label Login Admin Unit.",
+  "url_apk": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk",
   "versi": "2.5",
-  "web_versi": 22
+  "web_versi": 23,
+  "url_apk_sumber": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t"
 }

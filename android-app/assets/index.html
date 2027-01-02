@@ -567,7 +567,7 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
    <span><b>Simpan token di perangkat ini</b><small>Token tersimpan: TV dimatikan lalu dihidupkan dan aplikasi dibuka lagi, display langsung terbuka otomatis tanpa mengetik token ulang. Hilangkan centang bila token tidak boleh disimpan sesudah aplikasi ditutup.</small></span></label>
   <button class="btn" onclick="masukDisplay()">Tampilkan Display</button>
   <button class="btn abu" id="btn-unduh-apk-token" style="margin-top:10px" onclick="unduhUpdate()">⬇ Unduh APK Terbaru <span id="versi-apk-token">(v2.5)</span></button>
-  <p class="hint" style="margin-top:8px">APK Android TV versi terbaru <b id="versi-apk-token-teks">v2.5</b> diunduh dari file Drive resmi. Sesudah unduh, buka file APK dan konfirmasi Install sekali di Android/TV.</p>
+  <p class="hint" style="margin-top:8px">APK Android TV versi terbaru <b id="versi-apk-token-teks">v2.5</b> diunduh dari server GitHub; versi update terbaca dari update.json GitHub. Sesudah unduh, buka file APK dan konfirmasi Install sekali di Android/TV.</p>
   <p class="hint" id="hint-token">Token 4 karakter di-generate di <b>Panel Admin akun Anda</b> (login dari browser) dan dapat juga dilihat <b>Super Admin</b>. Token bisa dibuat ulang; token lama langsung tidak berlaku.<br>
   Untuk input data, gunakan tab <b>Login Admin Unit</b> dengan username + password.</p>
  </div>
@@ -935,10 +935,10 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=22; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=23; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
-let infoUpdate={versi:'2.5',url:'https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t'}; /* bawaan APK terbaru dari Drive; diperbarui otomatis dari update.json */
+let infoUpdate={versi:'2.5',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
 let tokenDisplaySaya='';
 
 
