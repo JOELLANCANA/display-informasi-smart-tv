@@ -780,7 +780,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=13; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=14; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'',url:''};
@@ -900,6 +900,14 @@ async function cekBackendSebenarnya(){
  if(!akunPublik.some(a=>a.username===terpilih)&&akunPublik.length)terpilih=akunPublik[0].username;
  renderAkun(); cekUpdate(false);
 }
+async function pastikanBackend(minVersi){
+ if(backendVersi>=minVersi)return true;
+ await cekBackend();
+ if(backendVersi>=minVersi)return true;
+ await new Promise(r=>setTimeout(r,1200));
+ await cekBackend();
+ return backendVersi>=minVersi;
+}
 function renderAkun(){
  if(!$('daftar-akun'))return;
  $('daftar-akun').innerHTML=akunPublik.length?akunPublik.map(a=>
@@ -916,6 +924,7 @@ async function masuk(){
  if(!u||!p){pesanLogin('Isi username dan password akun.','tolak');return;}
  pesanLogin('Memeriksa akun...','tunggu');
  try{
+  await pastikanBackend(3);
   if(backendVersi>=3){
    const j=await api({action:'login',username:u,password:p});
    sesi={username:u,token:j.token,legacy:false};akunAktif=normalAkun(j.akun);data=j.data;tokenDisplaySaya=j.tokenDisplay||'';
@@ -1006,7 +1015,7 @@ async function daftarAkun(){
   username=$('d-username').value.trim().toLowerCase(),password=$('d-password').value,
   header=$('d-header').value.trim()||unit.toUpperCase(),warna=$('d-warna').value;
  if(!unit||!pj||!kontak||!username||!password){alert('Lengkapi nama unit, penanggung jawab, email/HP, username, dan password.');return;}
- if(backendVersi<3){alert('Pendaftaran aktif sesudah Code.gs resmi multi-akun di-deploy ulang oleh pengelola.');return;}
+ if(!(await pastikanBackend(3))){alert('Server belum terhubung. Periksa internet lalu coba lagi.');return;}
  try{
   const j=await api({action:'register',unit,pj,kontak,username,password,header,warna});
   terakhirDaftar={username,unit,pj,kontak,header,warna,status:'Menunggu'};
@@ -1023,7 +1032,7 @@ function renderMenunggu(){
    <div class="row"><small>Status akun</small><span class="tag tunggu">MENUNGGU PERSETUJUAN</span></div>`;
 }
 async function masukSuper(){
- if(backendVersi<3){alert('Panel Super Admin aktif sesudah Code.gs resmi multi-akun di-deploy ulang.');return;}
+ if(!(await pastikanBackend(3))){alert('Server belum terhubung. Periksa internet lalu coba lagi.');return;}
  try{
   const j=await api({action:'super_login',password:$('super-password').value});
   superToken=j.token;superAkun=j.akun||[];$('super-password').value='';layar('superadmin');

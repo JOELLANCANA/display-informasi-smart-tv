@@ -1,6 +1,6 @@
 {
-  "catatan": "Web v13: Super Admin reset konten semua unit+broadcast / unit tertentu dengan backup; display TV refresh data tiap 15 detik dan memuat ulang otomatis bila versi web naik, tanpa menyentuh TV. APK shell v2.5 tetap, install sekali saja.",
+  "catatan": "Web v14: perbaikan login Super Admin/pendaftaran menunggu cek backend selesai (tidak lagi menolak karena versi belum terbaca). APK shell v2.5 tetap.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "versi": "2.5",
-  "web_versi": 13
+  "web_versi": 14
 }
