@@ -302,6 +302,15 @@ html,body{height:100%}#display{height:100vh;height:100dvh}
 .admin-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:22px 0}
 .admin-actions .btn{width:auto;padding:13px 24px}
 .status-simpan{text-align:center;color:#5d6f65;font-weight:700;margin:14px 0}
+.progres{margin:10px 0;padding:12px 14px;border:1.5px solid #e3cf9a;border-radius:14px;background:#fffdf6;text-align:left}
+.progres .progres-teks{font-weight:800;color:#065f36;font-size:14px;display:flex;gap:8px;align-items:center}
+.progres .progres-bar{height:14px;border-radius:99px;background:#e7eee9;overflow:hidden;margin-top:8px;border:1px solid #d8e2da}
+.progres .progres-isi{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#0a7a4b,#d9a441);transition:width .35s ease}
+.progres.selesai .progres-isi{background:linear-gradient(90deg,#0a7a4b,#16a34a)}
+.progres.gagal .progres-isi{background:#b91c1c}
+.spin{width:16px;height:16px;flex:0 0 auto;border:3px solid #cfe3d6;border-top-color:#0a7a4b;border-radius:50%;animation:putar .8s linear infinite}
+@keyframes putar{to{transform:rotate(360deg)}}
+.btn[disabled]{opacity:.55;pointer-events:none}
 textarea{width:100%;padding:13px 15px;border:1px solid #d9cfae;border-radius:12px;background:#fff;font-size:15.5px;margin:6px 0 16px;resize:vertical}
 .check{display:flex;gap:10px;align-items:center;text-transform:none;letter-spacing:0;font-size:15px;margin:8px 0 16px}
 .check input{width:auto;margin:0;transform:scale(1.25);accent-color:#0a7a4b}
@@ -640,14 +649,15 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
    <label>Deskripsi / isi informasi *</label><textarea id="bc-isi" rows="3" placeholder="Deskripsi wajib untuk informasi/pengumuman panel"></textarea>
    </div>
    <p class="hint" id="bc-jenis-hint">Jenis Flyer: tidak perlu judul dan deskripsi, cukup gambar flyer.</p>
-   <label>Gambar bahan (upload sendiri, opsional)</label><input type="file" id="bc-file" accept="image/*">
+   <label>Gambar bahan (upload sendiri, opsional)</label><input type="file" id="bc-file" accept="image/*" onchange="pilihFileBroadcast(event)">
+   <div class="progres hidden" id="bc-progres" role="status" aria-live="polite"><div class="progres-teks"><span class="spin" id="bc-progres-spin"></span><span id="bc-progres-teks">Menyiapkan…</span></div><div class="progres-bar"><div class="progres-isi" id="bc-progres-isi"></div></div></div>
    <label>atau URL gambar</label><input id="bc-gambar" placeholder="https://...">
    <label>Tujuan display</label>
    <label class="check"><input type="radio" name="bc-tujuan-mode" value="semua" checked onchange="gambarPilihanTujuan()"> Semua Display</label>
    <label class="check"><input type="radio" name="bc-tujuan-mode" value="tertentu" onchange="gambarPilihanTujuan()"> Display / unit tertentu saja</label>
    <div id="bc-tujuan-list" class="hidden" style="margin:6px 0 4px 22px"></div>
    <div class="aksi" style="margin-top:10px">
-    <button class="btn kecil" onclick="tambahBroadcast()">Kirim Broadcast</button>
+    <button class="btn kecil" id="btn-bc-kirim" onclick="tambahBroadcast()">Kirim Broadcast</button>
     <button class="btn kecil abu" id="btn-bc-ai" onclick="generateBroadcast()">Generate Gambar AI</button>
    </div>
    <div id="bc-pratinjau"></div>
@@ -747,6 +757,7 @@ input.kode-tv{font-size:clamp(26px,7vw,34px)}
       <input type="file" id="e-upload" accept="image/*" onchange="uploadGambar(event)">
      </span>
      <img class="upload-thumb" id="upload-thumb" alt="Pratinjau gambar upload">
+     <div class="progres hidden" id="upload-progres" role="status" aria-live="polite"><div class="progres-teks"><span class="spin" id="upload-progres-spin"></span><span id="upload-progres-teks">Membaca gambar…</span></div><div class="progres-bar"><div class="progres-isi" id="upload-progres-isi"></div></div></div>
     </label>
    </div>
    <div class="gen-results" id="gen-results"></div>
@@ -861,7 +872,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=18; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=19; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'',url:''};
@@ -895,22 +906,31 @@ const AKSI_ULANG_AMAN={display_login:1,display_load:1,load:1,accounts:1,super_li
 // Simpan full-state idempoten: aman diulang sekali bila timeout/abort, karena
 // server mengganti isi yang sama (bukan menambah duplikat).
 const AKSI_SIMPAN_ULANG={super_broadcast_save:1,super_running_save:1,save:1};
-async function api(body){
+async function api(body,onTahap){
  const bolehUlang=!!(AKSI_ULANG_AMAN[body.action]||AKSI_SIMPAN_ULANG[body.action]);
- const batasMs=AKSI_SIMPAN_ULANG[body.action]?60000:30000;
+ const batasMs=AKSI_SIMPAN_ULANG[body.action]?90000:30000;
+ const maksCoba=AKSI_SIMPAN_ULANG[body.action]?5:(bolehUlang?2:1);
  let galatTerakhir=null;
- for(let coba=0;coba<(bolehUlang?2:1);coba++){
+ for(let coba=0;coba<maksCoba;coba++){
   const kendali=('AbortController' in window)?new AbortController():null;
   const batas=kendali?setTimeout(()=>kendali.abort(),batasMs):null;
   try{
    const r=await fetch(ENDPOINT_BAWAAN,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:kendali?kendali.signal:undefined});
    const j=await r.json();
-   if(!j.ok)throw new Error(j.error||'Permintaan ke server gagal');
+   if(!j.ok){
+    const sibuk=!!j.sibuk||/penguncian|lock/i.test(String(j.error||''));
+    if(sibuk&&coba<maksCoba-1){
+     if(onTahap)onTahap('antre',coba+1);
+     await new Promise(r2=>setTimeout(r2,2500*(coba+1)));
+     continue;
+    }
+    throw new Error(sibuk?'Server sedang sibuk menyimpan data lain. Tunggu sebentar lalu coba lagi — data Anda tidak hilang.':(j.error||'Permintaan ke server gagal'));
+   }
    return j;
   }catch(e){
    galatTerakhir=e;
    if(e&&e.message&&!/fetch|network|abort|timed? ?out|load failed/i.test(e.message))throw e;
-   if(coba===0&&bolehUlang)await new Promise(r=>setTimeout(r,1200));
+   if(coba<maksCoba-1){if(onTahap)onTahap('ulang',coba+1);await new Promise(r2=>setTimeout(r2,1500*(coba+1)));}
   }finally{if(batas)clearTimeout(batas);}
  }
  const err=new Error('Server lama merespons. Periksa internet lalu coba lagi.');
@@ -1333,6 +1353,42 @@ async function resetKontenSuper(){
  }catch(e){$('reset-status').textContent='';alert(e.message);}
 }
 
+function progresTampil(id,persen,teks,keadaan){
+ const w=$(id);if(!w)return;
+ w.classList.remove('hidden','selesai','gagal');
+ if(keadaan)w.classList.add(keadaan);
+ const isi=$(id+'-isi');if(isi)isi.style.width=Math.max(0,Math.min(100,persen))+'%';
+ const t=$(id+'-teks');if(t)t.textContent=teks+' ('+Math.round(persen)+'%)';
+ const sp=$(id+'-spin');if(sp)sp.style.display=keadaan?'none':'';
+}
+function progresSembunyi(id,delay){const w=$(id);if(w)setTimeout(()=>w.classList.add('hidden'),delay||3500);}
+function bacaFileGambar(file,onPersen){
+ return new Promise((resolve,reject)=>{
+  const fr=new FileReader();
+  fr.onprogress=e=>{if(e.lengthComputable&&onPersen)onPersen(Math.round(e.loaded/e.total*100));};
+  fr.onerror=()=>reject(new Error('File gambar gagal dibaca. Coba file lain.'));
+  fr.onload=()=>{
+   const img=new Image();
+   img.onerror=()=>resolve(fr.result);
+   img.onload=()=>{
+    try{
+     const maks=1600,skala=Math.min(1,maks/Math.max(img.width,img.height));
+     if(skala>=1&&file.size<900000){resolve(fr.result);return;}
+     const c=document.createElement('canvas');c.width=Math.round(img.width*skala);c.height=Math.round(img.height*skala);
+     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+     resolve(c.toDataURL('image/jpeg',.86));
+    }catch(e){resolve(fr.result);}
+   };
+   img.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+ });
+}
+function pilihFileBroadcast(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ progresTampil('bc-progres',15,'File dipilih: '+file.name+' — siap dikirim, tekan Kirim Broadcast');
+ progresSembunyi('bc-progres',6000);
+}
 function gambarBroadcast(){
  const el=$('super-broadcast');if(!el)return;
  if(!broadcastItems.length){el.innerHTML='<div class="pesan ok">Belum ada bahan broadcast.</div>';return;}
@@ -1353,19 +1409,19 @@ function gambarBroadcast(){
     </div></td></tr>`).join('')+'</table>';
  }).join('');
 }
-async function simpanBroadcast(){
+async function simpanBroadcast(cekServer,onTahap){
  superSibuk=true;
  try{
-  const j=await api({action:'super_broadcast_save',token:superToken,items:broadcastItems});
+  const j=await api({action:'super_broadcast_save',token:superToken,items:broadcastItems},onTahap);
   broadcastItems=j.items||broadcastItems;gambarBroadcast();
  }catch(e){
   if(!e.timeoutServer)throw e;
-  // Timeout belum tentu gagal: cek server, bila bahan sudah ada anggap tersimpan.
+  if(onTahap)onTahap('cek',0);
   const b=await api({action:'super_broadcast_load',token:superToken});
   const ids=new Set((b.items||[]).map(it=>String(it.id)));
-  if(broadcastItems.length&&broadcastItems.every(it=>ids.has(String(it.id)))){
-   broadcastItems=b.items;gambarBroadcast();toast('Broadcast tersimpan di server');return;
-  }
+  const cocok=cekServer?cekServer(ids,b.items||[])
+   :(broadcastItems.length&&broadcastItems.every(it=>ids.has(String(it.id))));
+  if(cocok){broadcastItems=b.items;gambarBroadcast();toast('Broadcast tersimpan di server');return;}
   throw e;
  }finally{superSibuk=false;}
 }
@@ -1424,16 +1480,38 @@ async function tambahBroadcast(){
  const judul=jenis==='info'?$('bc-judul').value.trim():'';
  const isi=jenis==='info'?$('bc-isi').value.trim():'';
  if(jenis==='info'&&(!judul||!isi)){alert('Informasi/pengumuman panel wajib ada judul dan deskripsi.');return;}
- let gambar=bcGambarData||$('bc-gambar').value.trim();
- const file=$('bc-file').files[0];
- if(file){gambar=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});}
- if(jenis!=='info'&&!gambar){alert('Flyer cukup gambar: upload gambar, isi URL gambar, atau Generate Gambar AI dulu.');return;}
  const tujuan=tujuanDipilih('bc-tujuan-mode','bc-tujuan-list');
  if(!tujuan){alert('Pilih minimal satu display/unit tujuan dulu.');return;}
- broadcastItems.unshift({id:'bc-'+Date.now(),aktif:true,jenis,tema:'emerald',
-  judul,isi,gambar,tanggal:new Date().toISOString().slice(0,10),label:'Pengumuman Super Admin',tujuan});
- try{await simpanBroadcast();$('bc-judul').value='';$('bc-isi').value='';$('bc-gambar').value='';$('bc-file').value='';bcGambarData='';$('bc-pratinjau').innerHTML='';
-  toast('Bahan broadcast terkirim ke: '+labelTujuan(tujuan));}catch(e){alert(e.message);}
+ const btn=$('btn-bc-kirim');if(btn)btn.disabled=true;
+ let itemBaru=null;
+ try{
+  let gambar=bcGambarData||$('bc-gambar').value.trim();
+  const file=$('bc-file').files[0];
+  if(file){
+   progresTampil('bc-progres',10,'Membaca gambar '+file.name+'…');
+   gambar=await bacaFileGambar(file,p=>progresTampil('bc-progres',10+p*0.25,'Membaca gambar '+file.name+'…'));
+   progresTampil('bc-progres',40,'Gambar siap, menyiapkan kiriman…');
+  }
+  if(jenis!=='info'&&!gambar){progresTampil('bc-progres',0,'Flyer cukup gambar: upload gambar, isi URL gambar, atau Generate Gambar AI dulu.','gagal');progresSembunyi('bc-progres');return;}
+  itemBaru={id:'bc-'+Date.now(),aktif:true,jenis,tema:'emerald',
+   judul,isi,gambar,tanggal:new Date().toISOString().slice(0,10),label:'Pengumuman Super Admin',tujuan};
+  broadcastItems.unshift(itemBaru);gambarBroadcast();
+  progresTampil('bc-progres',55,'Mengunggah ke server… jangan tutup halaman ini');
+  const idBaru=itemBaru.id;
+  await simpanBroadcast(ids=>ids.has(String(idBaru)),(tahap,coba)=>{
+   if(tahap==='antre')progresTampil('bc-progres',65,'Server sibuk, antre otomatis (percobaan '+(coba+1)+')…');
+   else if(tahap==='cek')progresTampil('bc-progres',85,'Memastikan kiriman tersimpan di server…');
+   else progresTampil('bc-progres',65,'Koneksi lambat, mengulang otomatis…');
+  });
+  progresTampil('bc-progres',100,'Selesai — broadcast terkirim ke '+labelTujuan(tujuan),'selesai');
+  progresSembunyi('bc-progres',5000);
+  $('bc-judul').value='';$('bc-isi').value='';$('bc-gambar').value='';$('bc-file').value='';bcGambarData='';$('bc-pratinjau').innerHTML='';
+  toast('Bahan broadcast terkirim ke: '+labelTujuan(tujuan));
+ }catch(e){
+  if(itemBaru){broadcastItems=broadcastItems.filter(x=>x.id!==itemBaru.id);gambarBroadcast();}
+  progresTampil('bc-progres',100,'Belum terkirim: '+e.message,'gagal');progresSembunyi('bc-progres',8000);
+  alert('Broadcast belum terkirim. '+e.message);
+ }finally{if(btn)btn.disabled=false;}
 }
 async function generateBroadcast(){
  const judul=$('bc-judul').value.trim()||'Pengumuman';
@@ -1453,12 +1531,39 @@ async function generateBroadcast(){
  }
  btn.disabled=false;btn.textContent='Generate Gambar AI';
 }
-async function toggleBroadcast(id){const it=broadcastItems.find(x=>x.id===id);if(it)it.aktif=it.aktif===false;try{await simpanBroadcast();}catch(e){alert(e.message);}}
-async function hapusBroadcast(id){if(!confirm('Hapus bahan broadcast ini?'))return;
- broadcastItems=broadcastItems.filter(x=>x.id!==id);try{await simpanBroadcast();}catch(e){alert(e.message);}}
-async function postUlangBroadcast(id){const i=broadcastItems.findIndex(x=>x.id===id);if(i<0)return;
+async function toggleBroadcast(id){
+ const it=broadcastItems.find(x=>x.id===id);if(!it)return;
+ const lama=it.aktif;it.aktif=it.aktif===false;gambarBroadcast();
+ try{await simpanBroadcast();toast(it.aktif?'Bahan broadcast di-On-kan':'Bahan broadcast di-Off-kan');}
+ catch(e){it.aktif=lama;gambarBroadcast();alert('Perubahan belum tersimpan. '+e.message);}
+}
+async function hapusBroadcast(id){
+ const idxHapus=broadcastItems.findIndex(x=>x.id===id);if(idxHapus<0)return;
+ if(!confirm('Hapus bahan broadcast ini?'))return;
+ const terhapus=broadcastItems[idxHapus];
+ broadcastItems.splice(idxHapus,1);gambarBroadcast();
+ progresTampil('bc-progres',60,'Menghapus bahan dari server…');
+ try{
+  await simpanBroadcast(ids=>!ids.has(String(id)),tahap=>{
+   if(tahap==='antre')progresTampil('bc-progres',70,'Server sibuk, antre otomatis…');
+   else if(tahap==='cek')progresTampil('bc-progres',85,'Memastikan bahan sudah terhapus di server…');
+  });
+  progresTampil('bc-progres',100,'Selesai — bahan broadcast terhapus','selesai');progresSembunyi('bc-progres',4000);
+  toast('Bahan broadcast terhapus');
+ }catch(e){
+  broadcastItems.splice(Math.min(idxHapus,broadcastItems.length),0,terhapus);gambarBroadcast();
+  progresTampil('bc-progres',100,'Belum terhapus: '+e.message,'gagal');progresSembunyi('bc-progres',8000);
+  alert('Bahan belum terhapus dan dikembalikan ke arsip. '+e.message);
+ }
+}
+async function postUlangBroadcast(id){
+ const i=broadcastItems.findIndex(x=>x.id===id);if(i<0)return;
+ const cadangan=JSON.parse(JSON.stringify(broadcastItems));
  const it=broadcastItems.splice(i,1)[0];it.aktif=true;it.tanggal=new Date().toISOString().slice(0,10);
- broadcastItems.unshift(it);try{await simpanBroadcast();toast('Bahan dipost ulang ke: '+labelTujuan(it.tujuan));}catch(e){alert(e.message);}}
+ broadcastItems.unshift(it);gambarBroadcast();
+ try{await simpanBroadcast();toast('Bahan dipost ulang ke: '+labelTujuan(it.tujuan));}
+ catch(e){broadcastItems=cadangan;gambarBroadcast();alert('Post ulang belum tersimpan. '+e.message);}
+}
 function editBroadcast(id){const it=broadcastItems.find(x=>x.id===id);if(!it)return;
  $('bc-jenis').value=it.jenis==='info'?'info':'flyer';sesuaikanFormBroadcast();$('bc-judul').value=it.judul||'';
  $('bc-isi').value=it.isi||'';$('bc-gambar').value=it.gambar&&!String(it.gambar).startsWith('data:')?it.gambar:'';
@@ -1575,14 +1680,17 @@ async function simpanKeServer(){
  if(!sesi||!data)return;
  try{
   let j;
-  if(backendVersi>=3&&sesi.token)j=await api({action:'save',token:sesi.token,data});
-  else if(sesi.legacy&&passwordLegacyMemori)j=await api({action:'save',token:passwordLegacyMemori,data});
+  const onTahap=tahap=>{if(tahap==='antre')statusSimpan('Server sibuk, antre otomatis… perubahan tetap aman.');else if(tahap==='ulang')statusSimpan('Koneksi lambat, mengulang simpan otomatis…');};
+  if(backendVersi>=3&&sesi.token)j=await api({action:'save',token:sesi.token,data},onTahap);
+  else if(sesi.legacy&&passwordLegacyMemori)j=await api({action:'save',token:passwordLegacyMemori,data},onTahap);
   else throw new Error('Sesi admin berakhir. Login lagi untuk menyimpan.');
+  window._rollbackHapusArsip=null;
   statusSimpan('Tersimpan di Spreadsheet unit ini • '+new Date().toLocaleTimeString('id-ID'));
   // Muat ulang arsip resmi (gambar AI/upload sudah menjadi URL Drive lh3).
   if(backendVersi>=3&&sesi.token){const r=await api({action:'admin_load',token:sesi.token});data=r.data;simpanSesi();segarkanAdmin();}
  }catch(e){
-  statusSimpan('Belum tersimpan ke Spreadsheet: '+e.message+' Perubahan aman di perangkat ini.');
+  if(window._rollbackHapusArsip&&data){data.items=window._rollbackHapusArsip;window._rollbackHapusArsip=null;segarkanAdmin();simpanSesi();}
+  statusSimpan('Belum tersimpan ke Spreadsheet: '+e.message);
   toast('Belum tersimpan: '+e.message);
  }
 }
@@ -1847,23 +1955,19 @@ async function generateAI(){
  }
  btn.disabled=false;
 }
-function uploadGambar(event){
+async function uploadGambar(event){
  const file=event.target.files&&event.target.files[0];if(!file)return;
- const reader=new FileReader();
- reader.onload=()=>{
-  const img=new Image();
-  img.onload=()=>{
-   const maks=1600,skala=Math.min(1,maks/Math.max(img.width,img.height));
-   const c=document.createElement('canvas');c.width=Math.round(img.width*skala);c.height=Math.round(img.height*skala);
-   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-   gambarTerpilih=c.toDataURL('image/jpeg',.86);labelGambar='Upload Sendiri - '+file.name;
-   const thumb=$('upload-thumb');thumb.src=gambarTerpilih;thumb.style.display='block';
-   pilihSumber('upload');perbaruiPreview();
-   $('editor-status').textContent='Gambar upload siap: '+file.name+'. Tekan Pakai Gambar Ini di Flyer.';
-  };
-  img.src=reader.result;
- };
- reader.readAsDataURL(file);
+ try{
+  progresTampil('upload-progres',10,'Membaca gambar '+file.name+'…');
+  gambarTerpilih=await bacaFileGambar(file,p=>progresTampil('upload-progres',10+p*0.7,'Membaca gambar '+file.name+'…'));
+  labelGambar='Upload Sendiri - '+file.name;
+  const thumb=$('upload-thumb');thumb.src=gambarTerpilih;thumb.style.display='block';
+  pilihSumber('upload');perbaruiPreview();
+  progresTampil('upload-progres',100,'Gambar siap — tekan Pakai Gambar Ini di Flyer','selesai');progresSembunyi('upload-progres',5000);
+  $('editor-status').textContent='Gambar upload siap: '+file.name+'. Tekan Pakai Gambar Ini di Flyer.';
+ }catch(e){
+  progresTampil('upload-progres',100,e.message,'gagal');progresSembunyi('upload-progres',8000);
+ }
 }
 function perbaruiPreview(){
  if(!akunAktif)return;
@@ -1940,7 +2044,8 @@ function editArsip(id){
 function hapusArsip(id){
  const it=cariItem(id);if(!it)return;
  if(!confirm('Hapus "'+it.judul+'" dari Arsip Saya?'))return;
- data.items=data.items.filter(x=>x.id!==id);segarkanAdmin();jadwalSimpan();toast('Arsip dihapus');
+ window._rollbackHapusArsip=JSON.parse(JSON.stringify(data.items));
+ data.items=data.items.filter(x=>x.id!==id);segarkanAdmin();jadwalSimpan();toast('Arsip dihapus, menyimpan ke server…');
 }
 function postUlang(id){
  const i=data.items.findIndex(x=>x.id===id);if(i<0)return;

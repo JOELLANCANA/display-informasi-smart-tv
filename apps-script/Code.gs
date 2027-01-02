@@ -1,5 +1,5 @@
 // Database Display Informasi Smart TV Multi-Akun - Google Spreadsheet
-// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 14 (teks header judul/subjudul per admin unit tersinkron ke akun/Super Admin; Super Admin reset konten semua unit+broadcast atau unit tertentu dengan backup; target display v12, cadangan gambar v11 tetap).
+// Versi bersih ASCII (aman paste ulang dari file ZIP). Backend versi 17 (kunci cepat: gambar diproses sebelum kunci, antre ramah; teks header judul/subjudul per admin unit tersinkron ke akun/Super Admin; Super Admin reset konten semua unit+broadcast atau unit tertentu dengan backup; target display v12, cadangan gambar v11 tetap).
 // Satu spreadsheet induk, data tiap unit terpisah:
 //   Akun, Flyer_<UNIT>, Informasi_<UNIT>, Pengaturan_<UNIT>
 // Sheet lama Flyer/Informasi/Pengaturan dipertahankan sebagai cermin akun
@@ -60,7 +60,7 @@ function doGet(e) {
     }
     if (action === 'accounts') return json_({ ok:true, akun:daftarAkunPublik_() });
     return json_({
-      ok:true, app:'display-informasi-smart-tv', versi:16, simpanCepat:true, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
+      ok:true, app:'display-informasi-smart-tv', versi:17, kunciCepat:true, antreOtomatis:true, simpanCepat:true, temaGerak:true, headerUnit:true, resetKonten:true, targetDisplay:true, driveFallback:true, multiAkun:true, tokenDisplay:true, token4Karakter:true, dashboardAkunLengkap:true, tokenCepat:true, tokenTersimpan:true, runningText:true,
       database:'Google Spreadsheet', spreadsheetTerpasang:!!idSpreadsheet_(),
       sheet:['Akun','Flyer_<UNIT>','Informasi_<UNIT>','Pengaturan_<UNIT>','Flyer','Informasi','Pengaturan']
     });
@@ -68,7 +68,7 @@ function doGet(e) {
 }
 
 const AKSI_TULIS = { register:1, login:1, save:1, super_login:1, super_decide:1,
-  super_toggle:1, super_reset:1, super_edit:1, super_delete:1,
+  super_toggle:1, super_edit:1, super_delete:1,
   super_broadcast_save:1, super_running_save:1, super_reset_konten:1, change_password:1, my_token_reset:1, super_token_reset:1 };
   // Aksi baca (admin_load/my_token/super_list/super_broadcast_load) TANPA lock:
   // polling panel Super Admin tidak lagi mengantrekan simpan broadcast.
@@ -79,7 +79,29 @@ function doPost(e) {
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const action = String(b.action || '');
-    if (AKSI_TULIS[action]) { lock = LockService.getScriptLock(); lock.waitLock(20000); }
+    // Gambar (upload Drive / unduh AI) diproses SEBELUM mengambil kunci:
+    // proses lambat itu tidak lagi menahan hapus/simpan lain sampai timeout
+    // "Batas waktu penguncian habis". Autentikasi dicek dulu agar unggahan
+    // tanpa sesi sah tidak diproses.
+    if (action === 'super_broadcast_save') {
+      sesiWajib_(b.token, 'super');
+      siapkanGambarItems_(b.items);
+    } else if (action === 'save' && b.data && Array.isArray(b.data.items)) {
+      const sesiAwal = sesiOpsional_(b.token);
+      if (!sesiAwal || sesiAwal.peran !== 'user') cekTokenLegacy_(b);
+      siapkanGambarItems_(b.data.items);
+    }
+    if (AKSI_TULIS[action]) {
+      lock = LockService.getScriptLock();
+      try {
+        lock.waitLock((action === 'save' || action === 'super_broadcast_save' ||
+          action === 'super_running_save' || action === 'super_reset_konten') ? 45000 : 25000);
+      } catch (eKunci) {
+        lock = null;
+        return json_({ ok:false, sibuk:true,
+          error:'Server sedang sibuk menyimpan data lain. Tunggu sebentar lalu coba lagi - data Anda tidak hilang.' });
+      }
+    }
     if (action === 'load' || action === 'display_load') {
       let username = usernameBersih_(b.username || b.akun || 'fisip') || 'fisip';
       const sesiDisplay = sesiOpsional_(b.token);
@@ -136,7 +158,12 @@ function doPost(e) {
     if (action === 'my_token_reset') { const sesi=sesiWajib_(b.token,'user'); return json_(resetTokenAkun_(sesi.username)); }
     if (action === 'super_token_reset') { sesiWajib_(b.token,'super'); return json_(resetTokenAkun_(b.username, true)); }
     return json_({ ok:false, error:'Aksi tidak dikenal' });
-  } catch (err) { return json_({ ok:false, error:String(err.message || err) }); }
+  } catch (err) {
+    const pesan = String(err.message || err);
+    if (/penguncian|lock/i.test(pesan)) return json_({ ok:false, sibuk:true,
+      error:'Server sedang sibuk menyimpan data lain. Tunggu sebentar lalu coba lagi - data Anda tidak hilang.' });
+    return json_({ ok:false, error:pesan });
+  }
   finally { if (lock) lock.releaseLock(); }
 }
 
@@ -374,34 +401,46 @@ function izinKirimEmail() {
   return 'Sisa kuota email hari ini: ' + MailApp.getRemainingDailyQuota();
 }
 function resetPasswordAkun_(b) {
-  pastikanStruktur_();
-  const a = cariAkun_(b.username);
-  if (!a) throw new Error('Akun tidak ditemukan.');
-  const email = emailDariKontak_(a.kontak);
-  if (!email) throw new Error('Email user tidak ditemukan pada data pendaftaran akun ' + a.username + '. Edit akun dan isi email yang benar dulu, password belum direset.');
-  const sementara = passwordSementara_();
-  a.salt = Utilities.getUuid();
-  a.passwordHash = hashPassword_(sementara, a.salt);
-  simpanAkun_(a);
+  // Kunci hanya saat mengganti hash password; kirim email (lambat) di luar
+  // kunci agar tidak menahan hapus/simpan lain.
+  let dataReset;
+  const lockReset = LockService.getScriptLock();
+  try { lockReset.waitLock(25000); }
+  catch (eKunci) {
+    return { ok:false, sibuk:true,
+      error:'Server sedang sibuk menyimpan data lain. Tunggu sebentar lalu coba lagi - data Anda tidak hilang.' };
+  }
+  try {
+    pastikanStruktur_();
+    const a = cariAkun_(b.username);
+    if (!a) throw new Error('Akun tidak ditemukan.');
+    const email = emailDariKontak_(a.kontak);
+    if (!email) throw new Error('Email user tidak ditemukan pada data pendaftaran akun ' + a.username + '. Edit akun dan isi email yang benar dulu, password belum direset.');
+    const sementara = passwordSementara_();
+    a.salt = Utilities.getUuid();
+    a.passwordHash = hashPassword_(sementara, a.salt);
+    simpanAkun_(a);
+    dataReset = { email:email, sementara:sementara, unit:a.unit, pj:a.pj, username:a.username };
+  } finally { lockReset.releaseLock(); }
   let terkirim = false, pesan = '';
   try {
     MailApp.sendEmail({
-      to: email,
-      subject: 'Password Baru Akun Display TV - ' + a.unit,
-      body: 'Assalamualaikum ' + a.pj + ',\n\n' +
-        'Password akun Display Informasi TV unit ' + a.unit + ' telah direset oleh Super Admin.\n\n' +
-        'Username: ' + a.username + '\n' +
-        'Password sementara: ' + sementara + '\n\n' +
+      to: dataReset.email,
+      subject: 'Password Baru Akun Display TV - ' + dataReset.unit,
+      body: 'Assalamualaikum ' + dataReset.pj + ',\n\n' +
+        'Password akun Display Informasi TV unit ' + dataReset.unit + ' telah direset oleh Super Admin.\n\n' +
+        'Username: ' + dataReset.username + '\n' +
+        'Password sementara: ' + dataReset.sementara + '\n\n' +
         'Silakan login di https://joellancana.github.io/display-informasi-smart-tv/ ' +
         'lalu segera ganti password melalui menu Ganti Password di Panel Admin unit.\n\n' +
         'Wassalamualaikum.'
     });
     terkirim = true;
-    pesan = 'Password sementara terkirim ke email ' + email;
+    pesan = 'Password sementara terkirim ke email ' + dataReset.email;
   } catch (e) {
-    pesan = 'Password sudah direset, tetapi email gagal terkirim ke ' + email + ': ' + String(e.message || e);
+    pesan = 'Password sudah direset, tetapi email gagal terkirim ke ' + dataReset.email + ': ' + String(e.message || e);
   }
-  return { ok:true, terkirim:terkirim, email:email, pesan:pesan, akun:daftarAkunSuper_() };
+  return { ok:true, terkirim:terkirim, email:dataReset.email, pesan:pesan, akun:daftarAkunSuper_() };
 }
 function editAkun_(b) {
   pastikanStruktur_();
@@ -1099,6 +1138,17 @@ function urlGambarLangsung_(url) {
           u.match(/[?&]id=([\w-]+)/) ||
           u.match(/googleusercontent\.com\/d\/([\w-]+)/);
   return m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w1920' : u;
+}
+function siapkanGambarItems_(items) {
+  // Jalankan di luar kunci: ubah gambar data:/AI menjadi URL Drive/sheetimg
+  // lebih dulu, sehingga penulisan sheet di dalam kunci tinggal cepat.
+  (items || []).slice(0, 300).forEach(function (it) {
+    if (!it || it.jenis === 'info') return;
+    const g = String(it.gambar || '');
+    if (g.indexOf('data:') === 0 || /image\.pollinations\.ai/.test(g)) {
+      it.gambar = gambarUntukSheet_(it);
+    }
+  });
 }
 function gambarUntukSheet_(it) {
   const g = String(it.gambar || '').trim();

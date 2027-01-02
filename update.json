@@ -1,6 +1,6 @@
 {
-  "catatan": "Web v18: simpan broadcast/running text cepat, timeout 60 detik + ulang aman + verifikasi tersimpan, polling panel tidak mengantrekan simpan. APK shell v2.5 tetap.",
+  "catatan": "Web v19: indikator upload/simpan persen+tahap, hapus langsung hilang optimistik+rollback, antre otomatis saat server sibuk, backend v17 kunci cepat. APK shell v2.5 tetap.",
   "url_apk": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "versi": "2.5",
-  "web_versi": 18
+  "web_versi": 19
 }
