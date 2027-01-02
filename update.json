@@ -1,8 +1,8 @@
 {
-  "catatan": "Web v28 + APK v2.6: suara video otomatis penuh tanpa ikon/tombol Aktifkan Suara; APK WebView autoplay bersuara langsung, browser unmute otomatis berkala + saat interaksi apa pun, video tetap play.",
+  "catatan": "Web v29: perbaikan muat video Drive (kandidat confirm=t dulu, tanpa lh3 JPEG, tidak mereset muatan moov-di-akhir, ganti sumber hanya 24 dtk tanpa progres) + suara otomatis tanpa ikon (APK v2.6).",
   "url_apk": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk",
   "versi": "2.6",
-  "web_versi": 28,
+  "web_versi": 29,
   "url_apk_sumber": "https://drive.usercontent.google.com/download?id=1FrF4-C8JlT0m1ViXu-PQtJFuVqluqo1o&export=download&confirm=t",
   "url_apk_github_b64": "https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64"
 }

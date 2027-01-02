@@ -974,7 +974,7 @@ const $=id=>document.getElementById(id);
 const MODE_APK=!!window.AndroidTV||new URLSearchParams(location.search).get('apk')==='1'; /* APK shell memuat web live ?apk=1: hanya Token + display, update otomatis tanpa download. Web browser tanpa parameter: lengkap. */
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let backendVersi=0, akunPublik=[], terpilih='fisip', sesi=null, akunAktif=null, data=null;
-const VERSI_WEB=28; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
+const VERSI_WEB=29; /* naikkan tiap rilis: TV lama memuat ulang otomatis */
 let superToken='', superAkun=[], idx=0, timer=null, timerRefresh=null, timerSimpan=null;
 let passwordLegacyMemori='', editing=null, infoEditId=null, terakhirDaftar=null;
 let infoUpdate={versi:'2.6',url:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk',b64:'https://joellancana.github.io/display-informasi-smart-tv/display-informasi-smart-tv.apk.b64'}; /* bawaan APK terbaru dari server GitHub; versi+URL diperbarui otomatis dari update.json GitHub */
@@ -1821,10 +1821,11 @@ function kandidatVideo(url){
  const asli=String(url||'').trim();if(!asli)return[];
  if(asli.indexOf('data:')===0)return[asli];
  const id=idDriveDariUrl(asli);if(!id)return[asli];
- const daftar=[asli,
+ // JANGAN pakai lh3 untuk video: itu thumbnail JPEG, bukan MP4.
+ const daftar=[
   'https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t',
-  'https://drive.google.com/uc?export=download&id='+id,
-  'https://lh3.googleusercontent.com/d/'+id];
+  asli,
+  'https://drive.google.com/uc?export=download&id='+id];
  return daftar.filter((u,i)=>daftar.indexOf(u)===i);
 }
 function posterVideo(url){const id=idDriveDariUrl(url);return id?'https://drive.google.com/thumbnail?id='+id+'&sz=w1280':'';}
@@ -1939,20 +1940,41 @@ function putarFlyer(ulang){
    }
   });
   ['canplay','loadeddata','loadedmetadata'].forEach(ev=>vid.addEventListener(ev,()=>{if(vid.paused)cobaMain();}));
+  let tandaProgres='',tanpaProgres=0,putaranGagal=0;
   const sumberBerikutnya=()=>{
    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected||sudahMain)return;
-   if(idxSumber<kandidat.length-1){idxSumber++;vid.src=kandidat[idxSumber];vid.load();cobaMain();}
-   else if(muat)muat.textContent='🎥 Video belum bisa dimuat, mencoba lagi…';
+   if(idxSumber<kandidat.length-1){idxSumber++;tanpaProgres=0;vid.src=kandidat[idxSumber];vid.load();cobaMain();}
+   else if(++putaranGagal>=2&&idDriveDariUrl(sumberVideo)){
+    // Cadangan terakhir: pemutar preview Drive (autoplay) bila elemen video
+    // TV/browser tetap gagal memuat MP4 langsung.
+    const ifr=document.createElement('iframe');
+    ifr.src='https://drive.google.com/file/d/'+idDriveDariUrl(sumberVideo)+'/preview?autoplay=1&mute=0';
+    ifr.allow='autoplay; encrypted-media';ifr.allowFullscreen=true;
+    ifr.style.cssText='position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000';
+    vid.replaceWith(ifr);if(muat)muat.style.display='none';
+   }
+   else{idxSumber=0;tanpaProgres=0;vid.src=kandidat[0];vid.load();cobaMain();
+    if(muat)muat.textContent='🎥 Memuat video…';}
   };
-  vid.addEventListener('error',sumberBerikutnya,true);
+  vid.addEventListener('error',()=>{if(!sudahMain)sumberBerikutnya();},true);
+  ['progress','loadedmetadata','canplay','playing'].forEach(ev=>vid.addEventListener(ev,()=>{tanpaProgres=0;}));
   const pengawas=setInterval(()=>{
    if(window.__flyerTerakhirId!==idFlyer||!vid.isConnected){clearInterval(pengawas);return;}
    percobaan++;
    if(vid.paused)cobaMain();
    else if(vid.muted&&percobaan%2===0)nyalakanSuara();
-   if(!sudahMain&&percobaan%4===0)sumberBerikutnya();
+   if(!sudahMain){
+    // MP4 hasil upload moov-nya di akhir file: browser perlu waktu mengambil
+    // ekor file dari Drive. Mengganti sumber terlalu cepat mereset muatan
+    // terus-menerus sehingga video tidak pernah termuat. Ganti sumber hanya
+    // bila 24 detik benar-benar tanpa progres (readyState/buffer tidak maju).
+    let buf=0;try{if(vid.buffered.length)buf=Math.round(vid.buffered.end(vid.buffered.length-1));}catch(e){}
+    const tanda=vid.readyState+'|'+buf+'|'+Math.round(vid.currentTime||0);
+    if(tanda!==tandaProgres){tandaProgres=tanda;tanpaProgres=0;}else tanpaProgres++;
+    if(tanpaProgres>=12)sumberBerikutnya();
+   }
    if(sudahMain&&!vid.paused&&!vid.muted&&percobaan>8)clearInterval(pengawas);
-   if(percobaan>40)clearInterval(pengawas);
+   if(percobaan>90)clearInterval(pengawas);
   },2000);
   cobaMain();
   vid.addEventListener('loadedmetadata',()=>{
